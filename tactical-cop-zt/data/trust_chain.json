@@ -1,0 +1,658 @@
+[
+  {
+    "height": 0,
+    "timestamp": "2026-11-21T08:51:41.127653Z",
+    "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "merkle_root": "0000000000000000000000000000000000000000000000000000000000000000",
+    "leaf_count": 0,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "GENESIS",
+    "block_hash": "7b072644bb173bb810a5b0d39c709eb1deed20e46c9635f01484f9eb2ebb98f6",
+    "aggregator_sig": "3045022100cbec97d8138cad87f183113c7fe98774f63985890df65075ad0c3299d000c49a022021a31c10c268085b0649d38dac83ba2036d44631a0bbf1c95686ffe3be874a4f",
+    "leaf_hashes": []
+  },
+  {
+    "height": 1,
+    "timestamp": "2026-11-21T08:52:14.930357Z",
+    "prev_hash": "7b072644bb173bb810a5b0d39c709eb1deed20e46c9635f01484f9eb2ebb98f6",
+    "merkle_root": "58843eb84505e4cb3f22298d1808ac67b61ee7f45938fbe0beb82f7bf54532d3",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "1d50d8ac495239e217a6f2d4bb37107f0e1045b2c2419f91a4a905c58c15c9e3",
+    "aggregator_sig": "304602210081c17a268766eae323b61a0870f12962707fe239a7cd5a4e11b3fba1c43eaff80221009c60bfafcdc7292404de6abe312213bb956b147024f68f10e3d13e180165ae75",
+    "leaf_hashes": [
+      "58843eb84505e4cb3f22298d1808ac67b61ee7f45938fbe0beb82f7bf54532d3"
+    ]
+  },
+  {
+    "height": 2,
+    "timestamp": "2026-11-21T08:52:55.327228Z",
+    "prev_hash": "1d50d8ac495239e217a6f2d4bb37107f0e1045b2c2419f91a4a905c58c15c9e3",
+    "merkle_root": "b9beb18627c18620dc218ef2c2705b7a69a4026e921c72667a44736f9ef6408e",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "a8945a1577db6143d66ec9ce0cd461fdc1899c62529ced6a90fe42c07720f378",
+    "aggregator_sig": "304502204a426a83dc6c3e8dbad3adb075f38acf92f657366341553e5bdc4dba2169847d022100f87b520e59fa1ed1a5024e0ce1e77c63e11fbdcd05e6ac878b176509e8f9a03f",
+    "leaf_hashes": [
+      "b9beb18627c18620dc218ef2c2705b7a69a4026e921c72667a44736f9ef6408e"
+    ]
+  },
+  {
+    "height": 3,
+    "timestamp": "2026-11-21T08:53:35.719115Z",
+    "prev_hash": "a8945a1577db6143d66ec9ce0cd461fdc1899c62529ced6a90fe42c07720f378",
+    "merkle_root": "41093a5df469a78d4d73ee54e3d63720f68d4d307fd33b09f25d6a172e733267",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "c7cb853c4f874a721191cbb476db173353f05051fac06edeb726a7fb12f267b5",
+    "aggregator_sig": "30440220493e1a79dc8181b587a4c22bdbc5176882a09f768fa662cd8fde0ac9641b998202205ef53da4fcb53d4d898d75e02975bd5613766349ca00d2c28e6db88534bb2fa2",
+    "leaf_hashes": [
+      "41093a5df469a78d4d73ee54e3d63720f68d4d307fd33b09f25d6a172e733267"
+    ]
+  },
+  {
+    "height": 4,
+    "timestamp": "2026-11-21T08:54:16.124656Z",
+    "prev_hash": "c7cb853c4f874a721191cbb476db173353f05051fac06edeb726a7fb12f267b5",
+    "merkle_root": "ac28c988a12359933ff68a221d61121ff44005dcee58f91f6a11654176130252",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "087872341751b1095906998817061e7b60c9f33de7627eb5e44fcd5248077b2f",
+    "aggregator_sig": "30450221009ad216492f968715b43072d081a8c40c07f517d030d456a6b54cdd524db5b2bc02201bb1e5da21b2a4eff1b4a1851499488e2931db7a04a8f726581747423b92fd72",
+    "leaf_hashes": [
+      "ac28c988a12359933ff68a221d61121ff44005dcee58f91f6a11654176130252"
+    ]
+  },
+  {
+    "height": 5,
+    "timestamp": "2026-11-21T08:54:56.533998Z",
+    "prev_hash": "087872341751b1095906998817061e7b60c9f33de7627eb5e44fcd5248077b2f",
+    "merkle_root": "42eaa346452b3b4035d1485e78825ff65e32cba13d7bcedb114b87577ea98a90",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "a4cd6a0c83d5f166b92f79baae6f71c7565a57369e8c595b7f29d630ef95d908",
+    "aggregator_sig": "30450220392ae665a0ca0d99df5e22f69d80cbb83614ca72ad762626b51f7df0f3124f49022100eb89f0817c980b31407e0a2cb8a2110957c0fc7b48b61b9ffbec0d65c02c1832",
+    "leaf_hashes": [
+      "42eaa346452b3b4035d1485e78825ff65e32cba13d7bcedb114b87577ea98a90"
+    ]
+  },
+  {
+    "height": 6,
+    "timestamp": "2026-11-21T08:55:37.004500Z",
+    "prev_hash": "a4cd6a0c83d5f166b92f79baae6f71c7565a57369e8c595b7f29d630ef95d908",
+    "merkle_root": "72c36426192f1f615116a61e287537351684b32a2d1dc367651aa973b05576cc",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "3a886537717c442e8a6c6266142c0fe2e20f46ac11cf82716ec66caefe4938b7",
+    "aggregator_sig": "3046022100f81e674f7b979070b94190c2075c9dd4825a1c31e1024120e76bcea80901f79c022100f95e87b56b4e6e147a4e9dca0a798cac8a4497b737dc3dae396c6d2814f2e9d1",
+    "leaf_hashes": [
+      "72c36426192f1f615116a61e287537351684b32a2d1dc367651aa973b05576cc"
+    ]
+  },
+  {
+    "height": 7,
+    "timestamp": "2026-11-21T08:56:17.460191Z",
+    "prev_hash": "3a886537717c442e8a6c6266142c0fe2e20f46ac11cf82716ec66caefe4938b7",
+    "merkle_root": "6e57185296abcddce70509173c59dc2d4767f240b0cc9477efd35b4b5cf7bbae",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "de1f2ebb50afc3e723a4e999390c04bc34d7146fa726c52abb3aa5f7f9154417",
+    "aggregator_sig": "3045022100e4a6c6bf923bd83cbec5daba296f51b78d0c1086c2001e2312989d65ea1542aa02200bc9c9425f3c4c3cf5777481182293380eb7aeedb35fab5d4caff1b3202124c2",
+    "leaf_hashes": [
+      "6e57185296abcddce70509173c59dc2d4767f240b0cc9477efd35b4b5cf7bbae"
+    ]
+  },
+  {
+    "height": 8,
+    "timestamp": "2026-11-21T08:56:56.845793Z",
+    "prev_hash": "de1f2ebb50afc3e723a4e999390c04bc34d7146fa726c52abb3aa5f7f9154417",
+    "merkle_root": "2abfd1529ca952daf4db249c4b114fd914442d2d3a5ed42a3bc2850ede35fb57",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "80e1b993fd49eefc00716e458d2a3ce6eaaa9d584f94e796406fae65e8f2e0f1",
+    "aggregator_sig": "3046022100bba811756c06d374bc163c3f0ee698cb38d01867b1c4f96b74fa4e725bbda1d9022100d009bd3f3f569002227343c90f0ac36a8808b49ed79e2b32b42a10ab75a97110",
+    "leaf_hashes": [
+      "2abfd1529ca952daf4db249c4b114fd914442d2d3a5ed42a3bc2850ede35fb57"
+    ]
+  },
+  {
+    "height": 9,
+    "timestamp": "2026-11-21T08:57:37.230324Z",
+    "prev_hash": "80e1b993fd49eefc00716e458d2a3ce6eaaa9d584f94e796406fae65e8f2e0f1",
+    "merkle_root": "f468968e8e3d93de4b6847f00b0d0b4dd231f7777e1fe57c91b025ced1ee479f",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "6c9923bc0c59f57508fac2b82ab793f84aeac04652d58b9186114b49afebb454",
+    "aggregator_sig": "30460221009cf4ef088b27383d96d15828bf8092cce1b2ae79a5aa12c33281fe3e404394700221009192dcff7bcc97ff544089f595e9340a9a6add89ecad6450df0f82ddaec82480",
+    "leaf_hashes": [
+      "f468968e8e3d93de4b6847f00b0d0b4dd231f7777e1fe57c91b025ced1ee479f"
+    ]
+  },
+  {
+    "height": 10,
+    "timestamp": "2026-11-21T08:58:17.655598Z",
+    "prev_hash": "6c9923bc0c59f57508fac2b82ab793f84aeac04652d58b9186114b49afebb454",
+    "merkle_root": "f221932f096cee37fe0006f7b0535834776477731f7687fca978c55885e5ca99",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "bf3fa567e536e39c6012b025023bb7d0f6e46b6b6edbd3ff09d93265187d09a2",
+    "aggregator_sig": "304502203010f825e4020c9728fd1f1e5fee090ffb8ca5ad03aa914b6e25ecd02facfdd7022100c77eaa51bb6c796883f956688e97bc9c47f656f5c604e3c6c37b43586f763853",
+    "leaf_hashes": [
+      "f221932f096cee37fe0006f7b0535834776477731f7687fca978c55885e5ca99"
+    ]
+  },
+  {
+    "height": 11,
+    "timestamp": "2026-11-21T08:58:58.097366Z",
+    "prev_hash": "bf3fa567e536e39c6012b025023bb7d0f6e46b6b6edbd3ff09d93265187d09a2",
+    "merkle_root": "4f3833d2e3a4f28a280e095af06464da220583af9f5cd43df5316a2035523f06",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "b158d3bc16f81be37b3f2bd5f1543b3c8f39bfdf35c65f81b2046e1c198cfbb9",
+    "aggregator_sig": "304402201d2797c5516a6049ab1f15cc6e748ef2a8d7b519a70f43740b103910ad8275f3022022b03aa822a60850df053679b9631d69c97874ad2a8d957f45fd79536a399b4b",
+    "leaf_hashes": [
+      "4f3833d2e3a4f28a280e095af06464da220583af9f5cd43df5316a2035523f06"
+    ]
+  },
+  {
+    "height": 12,
+    "timestamp": "2026-11-21T08:59:38.534292Z",
+    "prev_hash": "b158d3bc16f81be37b3f2bd5f1543b3c8f39bfdf35c65f81b2046e1c198cfbb9",
+    "merkle_root": "2653b0466ffa6a4064b931c506507ee9f423fc41c2312b658d65bf1bf3135cee",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "a857db46e754f7583a59ed095e60901d1c354c41e26c286b14268e2c22d693a2",
+    "aggregator_sig": "3045022100c222100c7d045fe28745c489e0ec0dcbaf729cbfb02ef0ac959a2096f284095a02201e404de6681cf0756e576d2393f1e372c4862b0a8d58f24e9057ae91dc479468",
+    "leaf_hashes": [
+      "2653b0466ffa6a4064b931c506507ee9f423fc41c2312b658d65bf1bf3135cee"
+    ]
+  },
+  {
+    "height": 13,
+    "timestamp": "2026-11-21T09:00:18.843578Z",
+    "prev_hash": "a857db46e754f7583a59ed095e60901d1c354c41e26c286b14268e2c22d693a2",
+    "merkle_root": "4dcf1a57d8a9cbd6c0939c30b1e83521c92ba6d68c3097f19bdfecdc6750d3e9",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "d3537f754289acf43436fa3fc478adbbd14544f089ec6812539b872faa04c90e",
+    "aggregator_sig": "304402203c1c795b507a868abf49d60b90a5ee94955f82f182911ca85e2db1e6e9cc18de02206006ff3e712b1880ca08e0744ce98fc4344f4fcd52d1275b775e67d051d43035",
+    "leaf_hashes": [
+      "4dcf1a57d8a9cbd6c0939c30b1e83521c92ba6d68c3097f19bdfecdc6750d3e9"
+    ]
+  },
+  {
+    "height": 14,
+    "timestamp": "2026-11-21T09:00:59.279079Z",
+    "prev_hash": "d3537f754289acf43436fa3fc478adbbd14544f089ec6812539b872faa04c90e",
+    "merkle_root": "b8ec79d0908c7d6a32f043f079bc449457dc95f5e8e46634b0f91a049895d6ba",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "356d6194ee1cc8305b2b1ce999e90c78170ebe04f39b2798982ae9f35a1553d1",
+    "aggregator_sig": "304502203f852be9165b6857baa62afce68087d284a043456e2bb1fd3dc07b162b3226af022100bf86b2486f34dca39de1c166d28ed9b826406c8417f3374aeb7925ec94dc7a18",
+    "leaf_hashes": [
+      "b8ec79d0908c7d6a32f043f079bc449457dc95f5e8e46634b0f91a049895d6ba"
+    ]
+  },
+  {
+    "height": 15,
+    "timestamp": "2026-11-21T09:01:39.742221Z",
+    "prev_hash": "356d6194ee1cc8305b2b1ce999e90c78170ebe04f39b2798982ae9f35a1553d1",
+    "merkle_root": "48f93a3ae40a1889d7a6bc773a33b0d3fb50c57c6076c0256aad578a023f6867",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "0df49d1b534bdfc6c2f4f309e21a30f88da798df9664faa3a0250a5988685f46",
+    "aggregator_sig": "3046022100923e6703b0ed1817c516978b5c03545ccd56ab551aa68e0311f20a8572285cf3022100c18ab01b212a4c9b66f6ffa5b6238823852ee0c26d8f69e93fcae813de20c4cc",
+    "leaf_hashes": [
+      "48f93a3ae40a1889d7a6bc773a33b0d3fb50c57c6076c0256aad578a023f6867"
+    ]
+  },
+  {
+    "height": 16,
+    "timestamp": "2026-11-21T09:02:19.157825Z",
+    "prev_hash": "0df49d1b534bdfc6c2f4f309e21a30f88da798df9664faa3a0250a5988685f46",
+    "merkle_root": "311e26174377c2b58f25e061e48bc62b6115bae6b553123d7a80451ba6f0f29b",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "ddbd687373d113b3ed1517cbe93e802b67572d90c50e4e96199d1d59d81e73e2",
+    "aggregator_sig": "3046022100d476d3c718a42d59d81155cf77bfd105ef40576d5e9a968c24975e27e018152b022100eaf7c895029b850edb3922803dc28f09e22054fdf0a255aa15bb6906495a3854",
+    "leaf_hashes": [
+      "311e26174377c2b58f25e061e48bc62b6115bae6b553123d7a80451ba6f0f29b"
+    ]
+  },
+  {
+    "height": 17,
+    "timestamp": "2026-11-21T09:02:59.561878Z",
+    "prev_hash": "ddbd687373d113b3ed1517cbe93e802b67572d90c50e4e96199d1d59d81e73e2",
+    "merkle_root": "789058133dbd39d9ad6362122817d86a11a99063e1648c9b7be0cdb25af2ea89",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "673f049696f06a39bd804dc64bfe118fa17f4b7bfdb7d1028a7954efbe7953a2",
+    "aggregator_sig": "3044022014364cd36979bcc1493d3ce10f579f4722fc0241d8d5852442acbb5cdc3552700220465f88cea08ff8b645bdec59f36894f9ba37034e3bada98838cf13d60e31ccee",
+    "leaf_hashes": [
+      "789058133dbd39d9ad6362122817d86a11a99063e1648c9b7be0cdb25af2ea89"
+    ]
+  },
+  {
+    "height": 18,
+    "timestamp": "2026-11-21T09:03:39.982191Z",
+    "prev_hash": "673f049696f06a39bd804dc64bfe118fa17f4b7bfdb7d1028a7954efbe7953a2",
+    "merkle_root": "735fe4e70845406013b824899e0ebcf1a08bf1472996721ca6b770a5b5e29df7",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "e241d4fc9a2fee9fea015e4bdf56ecebe4474a1965c53ca575fb2f34d9dcc454",
+    "aggregator_sig": "3045022100980afe2afad62e1a88aca1c89d6597c6034ab32722f586fc56f09180172b6cd6022008f9cb51efc48ccee5c30b7ffbae491bfc9c1f716b860c8a46db67ba1e5eb283",
+    "leaf_hashes": [
+      "735fe4e70845406013b824899e0ebcf1a08bf1472996721ca6b770a5b5e29df7"
+    ]
+  },
+  {
+    "height": 19,
+    "timestamp": "2026-11-21T09:04:20.441223Z",
+    "prev_hash": "e241d4fc9a2fee9fea015e4bdf56ecebe4474a1965c53ca575fb2f34d9dcc454",
+    "merkle_root": "05f809c056b30b36bf5426a781687959cb4296915284e1bd446f7415f0259077",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "3bc1bd9689c1995d6ac06e31d1e5a8962d68bd36e9c1d380e25ba5dc64e7ad4e",
+    "aggregator_sig": "3046022100b6f900ef0b06a2b02af6765f2171d6603cdaf73c902d0fb9ee0d21ff7cf2029a022100bed25958a6d0e2b9c7a3233c5b49342d03710d18ac8e6a9563c62c424aeafe67",
+    "leaf_hashes": [
+      "05f809c056b30b36bf5426a781687959cb4296915284e1bd446f7415f0259077"
+    ]
+  },
+  {
+    "height": 20,
+    "timestamp": "2026-11-21T09:05:00.896531Z",
+    "prev_hash": "3bc1bd9689c1995d6ac06e31d1e5a8962d68bd36e9c1d380e25ba5dc64e7ad4e",
+    "merkle_root": "a840aaacaa2df9f6983fb19e842e01aea4cc4e2f604f70b978d68dcf67d96599",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "3808cfa3ff1bfe79d2b0af89fab530a42cc0c90592b7e91000bb09c88ff5b0f0",
+    "aggregator_sig": "3045022100a5ba83fe048720c9dbbdbf26e70dcc9a2d55fd346dd89f22a4f7adde6d6d26ea02207dde9581c9a30326e155952c276c9fc4cacd6b73d88b2e32f7fb7b135369a96a",
+    "leaf_hashes": [
+      "a840aaacaa2df9f6983fb19e842e01aea4cc4e2f604f70b978d68dcf67d96599"
+    ]
+  },
+  {
+    "height": 21,
+    "timestamp": "2026-11-21T09:05:41.316131Z",
+    "prev_hash": "3808cfa3ff1bfe79d2b0af89fab530a42cc0c90592b7e91000bb09c88ff5b0f0",
+    "merkle_root": "cef062d4da0548fa835d21d00122d7c0b0363c5431b2cceae3a0ad1309bcaca6",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "77ee4f5bb3221aea67ef28f3aa38c4016e3eb99cce78bffba53f8ecedf2d42a9",
+    "aggregator_sig": "304402201495db680bb2cef0ccbddc2c3bcf4384e5989e9c7cb551402b7a8bd38bd8546c0220599aefabdd5e42f768f677c29e8c8f7f8fed73bb5f3ec74f5ce6b67e33cb7fe5",
+    "leaf_hashes": [
+      "cef062d4da0548fa835d21d00122d7c0b0363c5431b2cceae3a0ad1309bcaca6"
+    ]
+  },
+  {
+    "height": 22,
+    "timestamp": "2026-11-21T09:06:21.758262Z",
+    "prev_hash": "77ee4f5bb3221aea67ef28f3aa38c4016e3eb99cce78bffba53f8ecedf2d42a9",
+    "merkle_root": "bdd2f4ee1bb3e8ffd3add347a75e80baa8d1161f749c33145fa67b3dc78e7f2d",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "22b8691191779f2a49718d75399d44157569a581f97cd4b7712c4afe7401f577",
+    "aggregator_sig": "3046022100a382c155615e665a8d261d01b9d00eb9b6e79099957c9ae256883dff51d1bd0b022100e8ffd311e84898f9f08e8cea85e5755a7024c20b7dd4a3846bdacf763389cec6",
+    "leaf_hashes": [
+      "bdd2f4ee1bb3e8ffd3add347a75e80baa8d1161f749c33145fa67b3dc78e7f2d"
+    ]
+  },
+  {
+    "height": 23,
+    "timestamp": "2026-11-21T09:07:02.187618Z",
+    "prev_hash": "22b8691191779f2a49718d75399d44157569a581f97cd4b7712c4afe7401f577",
+    "merkle_root": "adb4c1f4f1c7f89a8368413693b814a4d93f6430cd8c4cb45cbde780ed69a6cf",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "98c83e108add775df3ede09914831a11d79d7d24c529c3597298670ce551dc9c",
+    "aggregator_sig": "30440220154e8cb055d240e08df908ac71c248016059c98e8d62cd0c8a0e6fba402125d702202b7e404912752ea6f41651d38c0357ce9cd0f0bdf5089a991de5e5ff5c16ef67",
+    "leaf_hashes": [
+      "adb4c1f4f1c7f89a8368413693b814a4d93f6430cd8c4cb45cbde780ed69a6cf"
+    ]
+  },
+  {
+    "height": 24,
+    "timestamp": "2026-11-21T09:07:42.573009Z",
+    "prev_hash": "98c83e108add775df3ede09914831a11d79d7d24c529c3597298670ce551dc9c",
+    "merkle_root": "f1a21136c1415368b487310e72564c18a8755cf1186d5efe7794d5007abaf684",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "eada87d18a0d3d438031850948331d6012426093e7680d981ade523211ed31e2",
+    "aggregator_sig": "3045022100c98eae08abe696db02205e09a6119667aa0dd15bb0034c8d2318d090168aadb702201bd2021abd46db0d0560abd020171f5e6b8715db9db4b5e19caae245caf9d667",
+    "leaf_hashes": [
+      "f1a21136c1415368b487310e72564c18a8755cf1186d5efe7794d5007abaf684"
+    ]
+  },
+  {
+    "height": 25,
+    "timestamp": "2026-11-21T09:08:22.909692Z",
+    "prev_hash": "eada87d18a0d3d438031850948331d6012426093e7680d981ade523211ed31e2",
+    "merkle_root": "3003b51b6820eb72c7cdfc35f23b8bc50ce887d69f6a4660e620af32699f8048",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "bcd061dff8b87a1fd84d20660ba74463f4567de7d2f8df9d8ed01bde870f94c3",
+    "aggregator_sig": "3045022100e63acdbddd7ebd79ce649cb2b5a16aae3070776d48c45ca5dae9c4b2b7ba144e0220712ffcd86a5214b2e8dfee96e6f1cf2974b0b8d169c6d85286d3ee0e483d6871",
+    "leaf_hashes": [
+      "3003b51b6820eb72c7cdfc35f23b8bc50ce887d69f6a4660e620af32699f8048"
+    ]
+  },
+  {
+    "height": 26,
+    "timestamp": "2026-11-21T09:09:03.285863Z",
+    "prev_hash": "bcd061dff8b87a1fd84d20660ba74463f4567de7d2f8df9d8ed01bde870f94c3",
+    "merkle_root": "21ca53ab4697a7d6888d5b9b4896b67fc27bc7831db0f099449dad729fb7de85",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "6ce8141dd895cf524672d2b5c83d3ca9531635acc524c7872b0b9cecc46d1d20",
+    "aggregator_sig": "3045022032b202998219eeecf26004ff47b83b3f3665735cb2519f9f2f4d63add34023bd022100b98ccffcddadaf835c4ba303b2ecbbc10610ebf7037bf30b307c186e95596971",
+    "leaf_hashes": [
+      "21ca53ab4697a7d6888d5b9b4896b67fc27bc7831db0f099449dad729fb7de85"
+    ]
+  },
+  {
+    "height": 27,
+    "timestamp": "2026-11-21T09:09:42.614208Z",
+    "prev_hash": "6ce8141dd895cf524672d2b5c83d3ca9531635acc524c7872b0b9cecc46d1d20",
+    "merkle_root": "6052e01f904884ab82aca677cc6762ef51efc7f2379a1dda085e38e598a40fc3",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "e5e8963e5387260cd598fa3d889d406bb3561282ecf21189abff3725e5aa7485",
+    "aggregator_sig": "304502204ce0c3ea05a01b9ab4045c518c53e7cd40da60cff3ba6047d77430239d7f0f330221009c8392faa267da36083a44111ef88c992fa0b22b7b61dfd04c8512a986144b10",
+    "leaf_hashes": [
+      "6052e01f904884ab82aca677cc6762ef51efc7f2379a1dda085e38e598a40fc3"
+    ]
+  },
+  {
+    "height": 28,
+    "timestamp": "2026-11-21T09:10:23.068977Z",
+    "prev_hash": "e5e8963e5387260cd598fa3d889d406bb3561282ecf21189abff3725e5aa7485",
+    "merkle_root": "648b3c379c325f628ec3c08cf97c0c5e0c4bde821fd0a309fba379dc7a2908de",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "70e6802bd1be790c5fbed2dcf2faad687b417b58a22dbed24b132e1f46db1117",
+    "aggregator_sig": "3046022100a48437016b22444b9618b094f2559f4695b0e68dc2bd99def241c3a835b0bc56022100a2c0cb6f8c9c2991129c18a31440feacd9b691271c7d7d58692308ca63258565",
+    "leaf_hashes": [
+      "648b3c379c325f628ec3c08cf97c0c5e0c4bde821fd0a309fba379dc7a2908de"
+    ]
+  },
+  {
+    "height": 29,
+    "timestamp": "2026-11-21T09:11:04.513727Z",
+    "prev_hash": "70e6802bd1be790c5fbed2dcf2faad687b417b58a22dbed24b132e1f46db1117",
+    "merkle_root": "7316c50eb771d4970152c07e0d10b48fce37962498435c190449e94c06f2060e",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "bb0bafbb54c917433b447a0e2bf6874b4b4871ed796ce2c9d6eff97ae3641f94",
+    "aggregator_sig": "3046022100af3a5b287a6ba9f9a0b3810d74d19e9febe75363afbd1603e7273391973978f6022100eb50cb82581516cc90f30492aad70bd5f3efe2bd498e08ef144c33f9429692c3",
+    "leaf_hashes": [
+      "7316c50eb771d4970152c07e0d10b48fce37962498435c190449e94c06f2060e"
+    ]
+  },
+  {
+    "height": 30,
+    "timestamp": "2026-11-21T09:11:44.946589Z",
+    "prev_hash": "bb0bafbb54c917433b447a0e2bf6874b4b4871ed796ce2c9d6eff97ae3641f94",
+    "merkle_root": "dbbdd41b39608a63506d7896cd8058e95e1819b8db537f0c062e6a0a610e1e4c",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "a2e703f61ea421b498409ec5b6189a6c6e6ca85bd74b711c3872f3faf0b4f047",
+    "aggregator_sig": "304502205fc14ee6dfd518bcd1d8b54b1760f8c0ed5bbd1494f4ac0cfe2d69ed6906743d022100ecdd74d088a14cb2bcccc6f039c50bfed5e55f524bdf5ccc3cc3d9e8c5a68fac",
+    "leaf_hashes": [
+      "dbbdd41b39608a63506d7896cd8058e95e1819b8db537f0c062e6a0a610e1e4c"
+    ]
+  },
+  {
+    "height": 31,
+    "timestamp": "2026-11-21T09:12:25.382937Z",
+    "prev_hash": "a2e703f61ea421b498409ec5b6189a6c6e6ca85bd74b711c3872f3faf0b4f047",
+    "merkle_root": "26e0d9d0cab16628db477d15c93bd6d347a63d7955170bf537b6a83b59f4d476",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "c25fa4ee6b0a74b3fde5f96b10e98ec0d75d90921bcfa21b3215b90115b2f2b9",
+    "aggregator_sig": "3045022100cee846061e38a50cbe392262ca134368519eaaac61efce9013b751698e1baea2022007303b52d8a4c0db75a524aab7b7aa491e9331488526438ff5e0028a70b60d01",
+    "leaf_hashes": [
+      "26e0d9d0cab16628db477d15c93bd6d347a63d7955170bf537b6a83b59f4d476"
+    ]
+  },
+  {
+    "height": 32,
+    "timestamp": "2026-11-21T09:13:05.794832Z",
+    "prev_hash": "c25fa4ee6b0a74b3fde5f96b10e98ec0d75d90921bcfa21b3215b90115b2f2b9",
+    "merkle_root": "67b99e4ba0b44851868692588a13f1a387aedfb2112bdce8d33f85923be37537",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "409132e2382ffe7bde9095f0d4cc8033569d85f5842026d31e7ec813803620d6",
+    "aggregator_sig": "30450221008fdc3c621a8affad7ca2d92f038813e694659f8fe358e0082f558a1d652e132d022017ba9cb97604ee9ca395cd89fd09030ce7a39a21c66d6016a16d04af5589efdc",
+    "leaf_hashes": [
+      "67b99e4ba0b44851868692588a13f1a387aedfb2112bdce8d33f85923be37537"
+    ]
+  },
+  {
+    "height": 33,
+    "timestamp": "2026-11-21T09:13:46.270864Z",
+    "prev_hash": "409132e2382ffe7bde9095f0d4cc8033569d85f5842026d31e7ec813803620d6",
+    "merkle_root": "c3a8127c107e7d4b1ce65f732ddb69f406857584c37ae9e809193338cd77121b",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "a8c457743f29fc0c5c4d3b68e682e33cc15647c51c1d43729f265f10c2b503bc",
+    "aggregator_sig": "3045022100953c8f9a150d1656081cf595d181162d69f6b0619a3bd44323955bde9954bd3102200caf7d2bc9049629a9b81c09968450b0fd8d4a8de37fb95e3571dd11d63fd6dd",
+    "leaf_hashes": [
+      "c3a8127c107e7d4b1ce65f732ddb69f406857584c37ae9e809193338cd77121b"
+    ]
+  },
+  {
+    "height": 34,
+    "timestamp": "2026-11-21T09:14:25.704514Z",
+    "prev_hash": "a8c457743f29fc0c5c4d3b68e682e33cc15647c51c1d43729f265f10c2b503bc",
+    "merkle_root": "84a8a582b003968da68a024192175c79047f999cfebb8fe8b5ff03f144dfca2c",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "e6132a52270f022bbbe48daa1ae959a4aea4212f0c9ab759a9706515e392958b",
+    "aggregator_sig": "304502201ac6e63c3eca32b5b980b845ae708f0265a03814981b4e9496b9001d5a6630f9022100da7be888dae78e5fc91fc188f26ab223cdfe55a5cfc1a35a5df3ba736e77b8e4",
+    "leaf_hashes": [
+      "84a8a582b003968da68a024192175c79047f999cfebb8fe8b5ff03f144dfca2c"
+    ]
+  },
+  {
+    "height": 35,
+    "timestamp": "2026-11-21T09:15:06.204651Z",
+    "prev_hash": "e6132a52270f022bbbe48daa1ae959a4aea4212f0c9ab759a9706515e392958b",
+    "merkle_root": "61417fecd44d8c104e0eeadcfe5c7eeab0fbb8bd8f49e94495143f4b573d18db",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "4d6f61e9ec5dfb88ed155c0033618ad32765d3442c8dd5009117a9d91981a547",
+    "aggregator_sig": "3046022100cf154bab5c3ce9ec6133595984cc7f33bf932b8a3e123ba135f0e0b23565f213022100becdc3b524c82f80fdd871053783a693935e9e383e06d01c64cb6cefd2af2d90",
+    "leaf_hashes": [
+      "61417fecd44d8c104e0eeadcfe5c7eeab0fbb8bd8f49e94495143f4b573d18db"
+    ]
+  },
+  {
+    "height": 36,
+    "timestamp": "2026-11-21T09:15:46.588805Z",
+    "prev_hash": "4d6f61e9ec5dfb88ed155c0033618ad32765d3442c8dd5009117a9d91981a547",
+    "merkle_root": "bd6e7e31cf92b321cb2d84a11ce59def7f9b875f6d086a2082a1dd7c13522828",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "95d860ca9e19f8c296665ebceaad4534677588af7e1c86396dae88b3d8328203",
+    "aggregator_sig": "30440220685e6e4be09a35cf7cd250f9f4a39f17e8c6009a2fcc5aed570c1e4e655516e10220740da52753edb7299ce00fddb0fd12fac8ab153309a3c87059304baad08d8125",
+    "leaf_hashes": [
+      "bd6e7e31cf92b321cb2d84a11ce59def7f9b875f6d086a2082a1dd7c13522828"
+    ]
+  },
+  {
+    "height": 37,
+    "timestamp": "2026-11-21T09:16:27.005394Z",
+    "prev_hash": "95d860ca9e19f8c296665ebceaad4534677588af7e1c86396dae88b3d8328203",
+    "merkle_root": "77cd296102db3318b84f7cd8e81e5f189623b077bd621b40a554d95cc945131d",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "1d3469a9a9cb0d23ec8fff54bc3a0d6a2c55c0e6562e8557331e417d68ae317f",
+    "aggregator_sig": "304402203f91de8c494337abcd3c3183577d257005fd335458a5abb865af676170fa7b2e02207587159c072c175358372a40e5e371c8e6cfa44b9a13161c6ad9afad065743af",
+    "leaf_hashes": [
+      "77cd296102db3318b84f7cd8e81e5f189623b077bd621b40a554d95cc945131d"
+    ]
+  },
+  {
+    "height": 38,
+    "timestamp": "2026-11-21T09:17:07.391630Z",
+    "prev_hash": "1d3469a9a9cb0d23ec8fff54bc3a0d6a2c55c0e6562e8557331e417d68ae317f",
+    "merkle_root": "1f52f56994565f18ab86b7339a54d95f795749d2d5c99d7b256639d47731d540",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "c06f8f3a46687a3c2aa8383dd9e59f863528ec890de4655768d13e17fafffede",
+    "aggregator_sig": "3044022033f2b634d4326e7d47c0b3ebce28380945ef72298221bc739163b3ecf712226402201695f5bb945cb8a13e0d0a2e9966d51d1941c7420aa74241a743695525663cbb",
+    "leaf_hashes": [
+      "1f52f56994565f18ab86b7339a54d95f795749d2d5c99d7b256639d47731d540"
+    ]
+  },
+  {
+    "height": 39,
+    "timestamp": "2026-11-21T09:17:47.806745Z",
+    "prev_hash": "c06f8f3a46687a3c2aa8383dd9e59f863528ec890de4655768d13e17fafffede",
+    "merkle_root": "cbce155f58a9bcd4667204c35b7b4d43c67e1fafae60592d1296a423703d4c5b",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "45cbddba3c7cc414c4f7442aa1331e28eabaa2c00007e15bb17d18d2e55fea35",
+    "aggregator_sig": "304402203f0ce94ef74feabe015047e0ad11d8a968be589835a0a6f530e67a24c0336ef5022027f605104e13b959d97e450f5ad81bae15cad1ab630ccc75c78e00798abfdde6",
+    "leaf_hashes": [
+      "cbce155f58a9bcd4667204c35b7b4d43c67e1fafae60592d1296a423703d4c5b"
+    ]
+  },
+  {
+    "height": 40,
+    "timestamp": "2026-11-21T09:18:28.288615Z",
+    "prev_hash": "45cbddba3c7cc414c4f7442aa1331e28eabaa2c00007e15bb17d18d2e55fea35",
+    "merkle_root": "6fc6c48117b55fdab4ccf2289ea8fd441e16fd1f0b0d34549563d2169cad1934",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "88f5bc386b01f17cb23d800ae5f3586e097f2e64dfc11807761f0456fd23d638",
+    "aggregator_sig": "3046022100a955b99016e817de4ca5d9b6f8763f3c534ea97fb0201b0ffe73a6afde08f6b4022100f140e92488249c275026e16066406bae1cc32455626403e454ce2da3a2802e08",
+    "leaf_hashes": [
+      "6fc6c48117b55fdab4ccf2289ea8fd441e16fd1f0b0d34549563d2169cad1934"
+    ]
+  },
+  {
+    "height": 41,
+    "timestamp": "2026-11-21T09:19:08.690839Z",
+    "prev_hash": "88f5bc386b01f17cb23d800ae5f3586e097f2e64dfc11807761f0456fd23d638",
+    "merkle_root": "ad8c14b12ac878b362555ec4fd0071a224d83c5de2d1c7a976fa7759adc88a31",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "78f2ce0b14dc66f894bf80a8b9fb55a3089548381b0251caff3ce2c0d29754be",
+    "aggregator_sig": "3046022100d620a51a7530dda6bc2f4f20af67a48441adb4d06918d51a8cf014a2cba8d181022100cedf2429e1eb6d431105cc57282800aa2f12662a09d240c1f1a2a6ddba6b74a9",
+    "leaf_hashes": [
+      "ad8c14b12ac878b362555ec4fd0071a224d83c5de2d1c7a976fa7759adc88a31"
+    ]
+  },
+  {
+    "height": 42,
+    "timestamp": "2026-11-21T09:19:49.133183Z",
+    "prev_hash": "78f2ce0b14dc66f894bf80a8b9fb55a3089548381b0251caff3ce2c0d29754be",
+    "merkle_root": "d875d9a6dc38515ae46fb1aa09fe1f6c7f9a1cc621be2621b761de9e34daca4b",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "365915a2f2275ab5a14c734ee78f1a6ed5efa7eff3b0ccf5cbe94c7aa1755912",
+    "aggregator_sig": "30450220639b971c6146c6ee64c44861a1730814113aca188eb6512f904cfb83e58d30e9022100a5a23d54e23b47a0b7b38710a426fc5de6102bca65d68a29f8b7873d5be53452",
+    "leaf_hashes": [
+      "d875d9a6dc38515ae46fb1aa09fe1f6c7f9a1cc621be2621b761de9e34daca4b"
+    ]
+  },
+  {
+    "height": 43,
+    "timestamp": "2026-11-21T09:20:28.533951Z",
+    "prev_hash": "365915a2f2275ab5a14c734ee78f1a6ed5efa7eff3b0ccf5cbe94c7aa1755912",
+    "merkle_root": "b30b3338f5ab556c78ea3d076dd99683f83c5eb49ca056a72951adfefb315f53",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "167fabdc21dbf8dc7fa34d1909b438c8b5688a1be9b2c7a58f520a3fbb8f39af",
+    "aggregator_sig": "3045022100ea9daa5a81d4ad5564d0a2a7c73c500cccf372d4239c50bec49564fde05446b502200b7860c40566d29e85ad74e95f81ae904c4892ccaec63e14f7dde88f43b8b2b3",
+    "leaf_hashes": [
+      "b30b3338f5ab556c78ea3d076dd99683f83c5eb49ca056a72951adfefb315f53"
+    ]
+  },
+  {
+    "height": 44,
+    "timestamp": "2026-11-21T09:21:08.906281Z",
+    "prev_hash": "167fabdc21dbf8dc7fa34d1909b438c8b5688a1be9b2c7a58f520a3fbb8f39af",
+    "merkle_root": "2622ff9e3e504a683b85bef540160e5ae8bf158f354f833995562c104dd35b49",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "9a1f2887e4522f3b52aab5484e4769b3cbe70ebc93d70f0fcbd0d8a3d5f87395",
+    "aggregator_sig": "3045022100e273dbe9d91fee2dc5d02a1393f1fe3e57b6574c0516a5bc2323066542fe1d18022078c3b71bd703b2bd0fe8f32d85f0c427e764113658d0f68e0fa54713609125c5",
+    "leaf_hashes": [
+      "2622ff9e3e504a683b85bef540160e5ae8bf158f354f833995562c104dd35b49"
+    ]
+  },
+  {
+    "height": 45,
+    "timestamp": "2026-11-21T09:21:49.300268Z",
+    "prev_hash": "9a1f2887e4522f3b52aab5484e4769b3cbe70ebc93d70f0fcbd0d8a3d5f87395",
+    "merkle_root": "6a56c8738770eebb5d94dea844daee116c10a30659d7456de68026b56797239b",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "0f6a624a979ac705b15d4f7c92bc457d1646b40a0fd512a5f5a9fb4c23efe760",
+    "aggregator_sig": "3046022100f5f4c7f7b572c51a883cb0e75fb8bf5c1b319f6fd86ecbd9498effb72e779a60022100d22aabe250521f664450bb9ec7fa3e48ddf73d027af19cf688216ad8705a3b42",
+    "leaf_hashes": [
+      "6a56c8738770eebb5d94dea844daee116c10a30659d7456de68026b56797239b"
+    ]
+  },
+  {
+    "height": 46,
+    "timestamp": "2026-11-21T09:22:29.701221Z",
+    "prev_hash": "0f6a624a979ac705b15d4f7c92bc457d1646b40a0fd512a5f5a9fb4c23efe760",
+    "merkle_root": "43467ce7e8d8fc247d17a7a79c2ab9a479d55c2c9135bf21785365280fe7d287",
+    "leaf_count": 1,
+    "aggregator_id": "Battalion-HQ",
+    "block_type": "MICRO_BATCH",
+    "block_hash": "62ac024d088acc104c1311a7d35d2e6a126c9fd2431e4520f0a75dfcd132f099",
+    "aggregator_sig": "304502201289a02a78604d3c42ee1a8cbb94f1ce1088ab9d6f71a454c48681c4423e35e4022100961989a61e88f1e03b521e7281db2a098cc6e2fb91b201dcd7e3efe37bf67b07",
+    "leaf_hashes": [
+      "43467ce7e8d8fc247d17a7a79c2ab9a479d55c2c9135bf21785365280fe7d287"
+    ]
+  }
+]

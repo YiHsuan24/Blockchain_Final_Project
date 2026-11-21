@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Zero-Trust Tactical COP｜零信任分散式戰術共同作戰圖像</title>
+    <link rel="stylesheet" href="/static/vendor/leaflet.css" />
+    <style>
+        :root {
+            --bg-dark: #0b1117;
+            --panel-bg: #121b24;
+            --card-bg: #182330;
+            --border: #263648;
+            --text-main: #e6edf3;
+            --text-dim: #8b9bb0;
+            --green: #22c55e;
+            --red: #ef4444;
+            --amber: #f59e0b;
+            --blue: #38bdf8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Segoe UI", "Microsoft JhengHei", monospace, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 頂部戰情狀態列 */
+        header {
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--border);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand h1 {
+            font-size: 16px;
+            letter-spacing: 0.5px;
+            color: var(--blue);
+        }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-block;
+        }
+
+        .badge-ok {
+            background: rgba(34, 197, 94, 0.18);
+            color: var(--green);
+            border: 1px solid var(--green);
+        }
+
+        .badge-err {
+            background: rgba(239, 68, 68, 0.22);
+            color: var(--red);
+            border: 1px solid var(--red);
+            animation: blink 1s infinite;
+        }
+
+        .badge-warn {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--amber);
+            border: 1px solid var(--amber);
+        }
+
+        .badge-info {
+            background: rgba(56, 189, 248, 0.16);
+            color: var(--blue);
+            border: 1px solid var(--blue);
+        }
+
+        .kpi-bar {
+            display: flex;
+            gap: 14px;
+            font-size: 12px;
+            color: var(--text-dim);
+            align-items: center;
+        }
+
+        .kpi-bar strong {
+            color: var(--text-main);
+            font-size: 14px;
+            margin-left: 4px;
+        }
+
+        .kpi-err strong {
+            color: var(--red);
+        }
+
+        .kpi-warn strong {
+            color: var(--amber);
+        }
+
+        .kpi-ok strong {
+            color: var(--green);
+        }
+
+        /* 主體左右分欄 */
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1.45fr 1fr;
+            min-height: 0;
+        }
+
+        /* 左側戰術地圖 */
+        .map-wrap {
+            position: relative;
+            border-right: 1px solid var(--border);
+            background-color: #0d151d;
+            /* 無外網時的離線戰術座標網格備援 */
+            background-image:
+                linear-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+        }
+
+        .map-hint {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            z-index: 800;
+            background: rgba(11, 17, 23, 0.88);
+            border: 1px solid var(--border);
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: var(--text-dim);
+        }
+
+        /* 竄改紅燈閃爍標記 */
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.35;
+            }
+        }
+
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(0.8);
+                opacity: 0.9;
+            }
+
+            100% {
+                transform: scale(2.2);
+                opacity: 0;
+            }
+        }
+
+        .tactical-dot {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            position: relative;
+        }
+
+        .dot-verified {
+            background: var(--green);
+            box-shadow: 0 0 10px var(--green);
+        }
+
+        .dot-tampered {
+            background: var(--red);
+            box-shadow: 0 0 14px var(--red);
+            animation: blink 0.65s infinite;
+        }
+
+        .dot-tampered::after {
+            content: "";
+            position: absolute;
+            inset: -6px;
+            border-radius: 50%;
+            border: 2px solid var(--red);
+            animation: pulse-ring 1.1s infinite;
+        }
+
+        /* 右側控制與審計面板 */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+            overflow-y: auto;
+            background: var(--bg-dark);
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px 12px;
+        }
+
+        .panel-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--blue);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* 表單與按鈕 */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        label {
+            display: flex;
+            flex-direction: column;
+            font-size: 11px;
+            color: var(--text-dim);
+            gap: 3px;
+        }
+
+        input,
+        select {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 5px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        button {
+            border: 1px solid transparent;
+            border-radius: 4px;
+            padding: 7px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #fff;
+            transition: filter 0.15s;
+        }
+
+        button:hover {
+            filter: brightness(1.15);
+        }
+
+        .btn-green {
+            background: #15803d;
+            border-color: var(--green);
+        }
+
+        .btn-red {
+            background: #b91c1c;
+            border-color: var(--red);
+        }
+
+        .btn-amber {
+            background: #b45309;
+            border-color: var(--amber);
+        }
+
+        .btn-blue {
+            background: #0369a1;
+            border-color: var(--blue);
+        }
+
+        .btn-gray {
+            background: #334155;
+            border-color: #64748b;
+        }
+
+        .btn-xs {
+            padding: 3px 8px;
+            font-size: 11px;
+        }
+
+        .action-log {
+            margin-top: 8px;
+            font-size: 11px;
+            color: var(--text-dim);
+            background: #0d131a;
+            border: 1px solid var(--border);
+            padding: 6px 8px;
+            border-radius: 4px;
+            min-height: 28px;
+            word-break: break-all;
+        }
+
+        /* 警報與清單卡片 */
+        .list-box {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--green);
+            border-radius: 4px;
+            padding: 7px 9px;
+            font-size: 12px;
+        }
+
+        .card.tampered {
+            border-left-color: var(--red);
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .card.omission {
+            border-left-color: var(--amber);
+            background: rgba(245, 158, 11, 0.1);
+        }
+
+        .card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .mono {
+            font-family: Consolas, monospace;
+            font-size: 11px;
+            color: var(--text-dim);
+            word-break: break-all;
+        }
+
+        .alert-text {
+            color: #fca5a5;
+            font-size: 11px;
+            margin-top: 4px;
+            font-weight: 600;
+        }
+
+        .partition-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 6px;
+        }
+
+        .leaflet-popup-content-wrapper {
+            background: var(--panel-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+        }
+
+        .leaflet-popup-tip {
+            background: var(--panel-bg);
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="brand">
+            <h1>ZERO-TRUST TACTICAL COP</h1>
+            <span id="chainBadge" class="badge badge-ok">CHAIN VALID</span>
+            <span id="globalAlertBadge" class="badge badge-info">AUDITING (1s)</span>
+        </div>
+        <div class="kpi-bar">
+            <div>Block<strong id="kpiHeight">0</strong></div>
+            <div class="kpi-ok">Verified<strong id="kpiVerified">0</strong></div>
+            <div class="kpi-err">Tampered<strong id="kpiTampered">0</strong></div>
+            <div class="kpi-warn">Omission<strong id="kpiOmission">0</strong></div>
+            <div>AID Sign<strong id="kpiSignMs">0 ms</strong></div>
+            <div>Merkle<strong id="kpiMerkleMs">0 ms</strong></div>
+            <div>Data Plane<strong id="kpiDpMs">0 ms</strong></div>
+        </div>
+    </header>
+
+    <main>
+        <section class="map-wrap">
+            <div id="map"></div>
+            <div class="map-hint">提示：點擊地圖任意處可自動填入經緯度｜綠點 = 簽章與 Merkle Proof 雙驗通過｜紅點閃爍 = 偵測竄改</div>
+        </section>
+
+        <aside class="sidebar">
+            <!-- 1. 攻防展示控制台 -->
+            <div class="panel">
+                <div class="panel-title">
+                    <span>攻防展示控制台（三幕劇本）</span>
+                    <button class="btn-gray btn-xs" onclick="resetDemo()">重置系統</button>
+                </div>
+
+                <div class="form-grid">
+                    <label>前線單位 (AID)
+                        <select id="unitSelect">
+                            <option value="Platoon-1">Platoon-1</option>
+                            <option value="Platoon-2">Platoon-2</option>
+                            <option value="Platoon-3">Platoon-3</option>
+                        </select>
+                    </label>
+                    <label>目標類別 (CoT)
+                        <select id="targetSelect">
+                            <option value="Enemy_Tank">Enemy_Tank</option>
+                            <option value="Enemy_Artillery">Enemy_Artillery</option>
+                            <option value="Hostile_UAV">Hostile_UAV</option>
+                            <option value="Enemy_Missile">Enemy_Missile</option>
+                        </select>
+                    </label>
+                    <label>緯度 (Lat)
+                        <input id="latInput" type="number" step="0.0001" value="25.0173" />
+                    </label>
+                    <label>經度 (Lon)
+                        <input id="lonInput" type="number" step="0.0001" value="121.5398" />
+                    </label>
+                </div>
+
+                <div class="btn-grid">
+                    <button class="btn-green" onclick="sendReport(false)">1. 排部正常回報 (上鏈)</button>
+                    <button class="btn-red" onclick="triggerDbaTamper()">2. 模擬內鬼 DBA 竄改 SQL</button>
+                    <button class="btn-amber" onclick="sendReport(true)">3. 模擬營部隱匿回報</button>
+                    <button id="partitionBtn" class="btn-blue" onclick="togglePartition()">4. 切斷所選排部連線</button>
+                </div>
+
+                <div id="partitionStatus" class="partition-row"></div>
+                <div id="actionLog" class="action-log">系統就緒，等待前線回報或攻防測試指令...</div>
+            </div>
+
+            <!-- 2. 旁路隱匿警報 -->
+            <div class="panel" id="omissionPanel" style="display: none;">
+                <div class="panel-title">
+                    <span style="color: var(--amber);">旁路 Gossip 隱匿警報（OMISSION_DETECTED）</span>
+                </div>
+                <div id="omissionList" class="list-box"></div>
+            </div>
+
+            <!-- 3. 背景連續審計紀錄 -->
+            <div class="panel">
+                <div class="panel-title">
+                    <span>COP 明文資料庫連續審計（SQLite vs. Trust Chain）</span>
+                    <span class="mono" id="auditCountText">0 筆</span>
+                </div>
+                <div id="recordList" class="list-box">
+                    <div class="mono">尚無情資紀錄</div>
+                </div>
+            </div>
+
+            <!-- 4. 輕量狀態鏈帳本 -->
+            <div class="panel">
+                <div class="panel-title">
+                    <span>輕量狀態鏈帳本（Append-Only Merkle Blocks）</span>
+                    <span class="mono" id="rootShort">-</span>
+                </div>
+                <div id="blockList" class="list-box"></div>
+            </div>
+        </aside>
+    </main>
+
+    <script src="/static/vendor/leaflet.js"></script>
+    <script>
+        // 初始化 Leaflet 地圖（預設對準台北公館／台大周邊）
+        const map = L.map("map", { zoomControl: true }).setView([25.0173, 121.5398], 14);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+            attribution: "&copy; OpenStreetMap"
+        }).addTo(map);
+
+        const markerLayer = L.layerGroup().addTo(map);
+        let lastMarkerSignature = "";
+        let partitionedUnits = new Set();
+
+        map.on("click", (e) => {
+            document.getElementById("latInput").value = e.latlng.lat.toFixed(6);
+            document.getElementById("lonInput").value = e.latlng.lng.toFixed(6);
+            setLog(`已從地圖選取座標：(${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)})`);
+        });
+
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function setLog(msg) {
+            const ts = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+            document.getElementById("actionLog").textContent = `[${ts}] ${msg}`;
+        }
+
+        function syncPartitionButton() {
+            const unit = document.getElementById("unitSelect").value;
+            const btn = document.getElementById("partitionBtn");
+            if (partitionedUnits.has(unit)) {
+                btn.textContent = `4. 恢復 ${unit} 連線 (Rejoin)`;
+                btn.className = "btn-green";
+            } else {
+                btn.textContent = `4. 切斷 ${unit} 連線 (斷網)`;
+                btn.className = "btn-blue";
+            }
+        }
+        document.getElementById("unitSelect").addEventListener("change", syncPartitionButton);
+
+        async function apiPost(url, body = null) {
+            const opts = { method: "POST", headers: { "Content-Type": "application/json" } };
+            if (body !== null) opts.body = JSON.stringify(body);
+            const res = await fetch(url, opts);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+            return data;
+        }
+
+        async function sendReport(simulateOmission) {
+            try {
+                const unit_id = document.getElementById("unitSelect").value;
+                const target_type = document.getElementById("targetSelect").value;
+                const lat = parseFloat(document.getElementById("latInput").value);
+                const lon = parseFloat(document.getElementById("lonInput").value);
+
+                const data = await apiPost("/api/platoon/report", {
+                    unit_id, target_type, lat, lon, simulate_omission: simulateOmission
+                });
+
+                // 稍微偏移預設輸入框，方便連續點擊展示多點位
+                document.getElementById("latInput").value = (lat + (Math.random() - 0.5) * 0.004).toFixed(6);
+                document.getElementById("lonInput").value = (lon + (Math.random() - 0.5) * 0.004).toFixed(6);
+
+                if (data.status === "LOCAL_OFFLINE_QUEUED") {
+                    setLog(`${unit_id} 處於斷網孤島，情資 ${data.uid} 已簽章暫存本地微鏈（累積 ${data.offline_queue_size} 筆）。`);
+                } else if (data.status === "OMITTED_BY_BATTALION") {
+                    setLog(`已模擬營部扣押 ${data.uid}！但 32-byte 指紋已由旁路 Gossip 廣播，審計引擎即將告警。`);
+                } else {
+                    setLog(`${data.uid} 已寫入 Block #${data.block_height}｜Sign ${data.metrics_ms.aid_sign_ms} ms｜DataPlane ${data.metrics_ms.total_data_plane_ms} ms`);
+                }
+                await refreshAll();
+            } catch (err) {
+                setLog(`操作失敗：${err.message}`);
+            }
+        }
+
+        async function triggerDbaTamper(uid = null) {
+            try {
+                const data = await apiPost("/api/demo/tamper_dba", {
+                    uid,
+                    new_target_type: "Civilian_Ambulance",
+                    lat_offset: 0.0045,
+                    forge_hash: true
+                });
+                setLog(`內鬼 DBA 已竄改 ${data.tampered_uid}（${data.old_target_type} -> ${data.new_target_type}，並偽造 Hash 欄位）！`);
+                await refreshAll();
+            } catch (err) {
+                setLog(`竄改失敗：${err.message}`);
+            }
+        }
+
+        async function restoreRecord(uid) {
+            try {
+                const data = await apiPost(`/api/demo/restore/${encodeURIComponent(uid)}`);
+                setLog(`已向誠實友軍節點驗證並還原 ${data.uid} 之原始簽章資料！`);
+                await refreshAll();
+            } catch (err) {
+                setLog(`還原失敗：${err.message}`);
+            }
+        }
+
+        async function togglePartition() {
+            const unit = document.getElementById("unitSelect").value;
+            try {
+                if (partitionedUnits.has(unit)) {
+                    const data = await apiPost(`/api/demo/rejoin/${encodeURIComponent(unit)}`);
+                    setLog(`${unit} 通訊復原（REJOIN）！已合併 ${data.merged_count} 筆離線情資至 Block #${data.block_height ?? "-"}。`);
+                } else {
+                    await apiPost(`/api/demo/partition/${encodeURIComponent(unit)}`);
+                    setLog(`${unit} 已進入斷網分區模式，後續發報將以 AID 簽章暫存本地佇列。`);
+                }
+                await refreshAll();
+            } catch (err) {
+                setLog(`網路模擬失敗：${err.message}`);
+            }
+        }
+
+        async function resetDemo() {
+            try {
+                await apiPost("/api/demo/reset");
+                lastMarkerSignature = "";
+                setLog("已重置 SQLite 資料庫、狀態鏈與所有模擬狀態。");
+                await refreshAll();
+            } catch (err) {
+                setLog(`重置失敗：${err.message}`);
+            }
+        }
+
+        function renderMarkers(records) {
+            const sig = JSON.stringify(records.map(r => [r.uid, r.target_type, r.lat, r.lon, r.audit_status, r.alert_reason]));
+            if (sig === lastMarkerSignature) return;
+            lastMarkerSignature = sig;
+
+            markerLayer.clearLayers();
+            records.forEach((r) => {
+                const isTampered = r.audit_status !== "VERIFIED";
+                const icon = L.divIcon({
+                    className: "",
+                    html: `<div class="tactical-dot ${isTampered ? "dot-tampered" : "dot-verified"}"></div>`,
+                    iconSize: [18, 18],
+                    iconAnchor: [9, 9]
+                });
+
+                const popupHtml = `
+          <div style="min-width:210px;font-size:12px;">
+            <div style="font-weight:700;margin-bottom:4px;color:${isTampered ? "#ef4444" : "#22c55e"};">
+              ${escapeHtml(r.uid)} [${escapeHtml(r.audit_status)}]
+            </div>
+            <div>目標：<b>${escapeHtml(r.target_type)}</b></div>
+            <div>座標：${r.lat}, ${r.lon}</div>
+            <div>錨定區塊：Block #${r.block_height}</div>
+            ${isTampered ? `<div style="color:#fca5a5;margin-top:4px;">異常：${escapeHtml(r.alert_reason)}</div>
+              <button class="btn-green btn-xs" style="margin-top:6px;width:100%;" onclick="restoreRecord('${escapeHtml(r.uid)}')">向誠實友軍還原原始資料</button>` : ""}
+          </div>
+        `;
+
+                L.marker([r.lat, r.lon], { icon }).bindPopup(popupHtml).addTo(markerLayer);
+            });
+        }
+
+        function renderAudit(audit) {
+            // KPI 與頂部狀態
+            document.getElementById("kpiHeight").textContent = audit.block_height;
+            document.getElementById("kpiVerified").textContent = audit.summary.verified_count;
+            document.getElementById("kpiTampered").textContent = audit.summary.tampered_count;
+            document.getElementById("kpiOmission").textContent = audit.summary.omission_count;
+            document.getElementById("kpiSignMs").textContent = `${audit.metrics_ms.last_sign_ms} ms`;
+            document.getElementById("kpiMerkleMs").textContent = `${audit.metrics_ms.last_merkle_commit_ms} ms`;
+            document.getElementById("kpiDpMs").textContent = `${audit.metrics_ms.last_data_plane_ms} ms`;
+            document.getElementById("rootShort").textContent = `Root: ${audit.latest_merkle_root.slice(0, 14)}...`;
+
+            const chainBadge = document.getElementById("chainBadge");
+            if (audit.chain_integrity.valid) {
+                chainBadge.className = "badge badge-ok";
+                chainBadge.textContent = "CHAIN VALID";
+            } else {
+                chainBadge.className = "badge badge-err";
+                chainBadge.textContent = "CHAIN BROKEN";
+            }
+
+            const alertBadge = document.getElementById("globalAlertBadge");
+            if (audit.summary.tampered_count > 0) {
+                alertBadge.className = "badge badge-err";
+                alertBadge.textContent = `TAMPER ALERT (${audit.summary.tampered_count})`;
+            } else if (audit.summary.omission_count > 0) {
+                alertBadge.className = "badge badge-warn";
+                alertBadge.textContent = `OMISSION ALERT (${audit.summary.omission_count})`;
+            } else {
+                alertBadge.className = "badge badge-ok";
+                alertBadge.textContent = "ALL VERIFIED";
+            }
+
+            // 斷網孤島狀態標籤
+            partitionedUnits = new Set(audit.partitioned_units || []);
+            syncPartitionButton();
+            const pStatus = document.getElementById("partitionStatus");
+            pStatus.innerHTML = Object.entries(audit.offline_queues || {}).map(([u, cnt]) => {
+                const off = partitionedUnits.has(u);
+                return `<span class="badge ${off ? "badge-warn" : "badge-info"}">${escapeHtml(u)}: ${off ? "OFFLINE" : "ONLINE"}${cnt > 0 ? ` (暫存 ${cnt})` : ""}</span>`;
+            }).join("");
+
+            // 旁路隱匿清單
+            const omPanel = document.getElementById("omissionPanel");
+            const omList = document.getElementById("omissionList");
+            if (audit.omissions.length > 0) {
+                omPanel.style.display = "block";
+                omList.innerHTML = audit.omissions.map(o => `
+          <div class="card omission">
+            <div class="card-head">
+              <strong>${escapeHtml(o.uid)} (${escapeHtml(o.unit_id)})</strong>
+              <span class="badge badge-warn">OMISSION</span>
+            </div>
+            <div class="mono">Gossip Hash: ${escapeHtml(o.payload_hash.slice(0, 32))}...</div>
+            <div style="font-size:11px;color:#fde68a;margin-top:3px;">${escapeHtml(o.detail)}</div>
+          </div>
+        `).join("");
+            } else {
+                omPanel.style.display = "none";
+            }
+
+            // COP 資料庫紀錄清單
+            document.getElementById("auditCountText").textContent = `${audit.records.length} 筆`;
+            const recList = document.getElementById("recordList");
+            if (audit.records.length === 0) {
+                recList.innerHTML = `<div class="mono">尚無情資紀錄，請點擊「1. 排部正常回報」開始。</div>`;
+            } else {
+                recList.innerHTML = [...audit.records].reverse().map(r => {
+                    const bad = r.audit_status !== "VERIFIED";
+                    return `
+            <div class="card ${bad ? "tampered" : ""}">
+              <div class="card-head">
+                <span><strong>${escapeHtml(r.uid)}</strong> · ${escapeHtml(r.target_type)}</span>
+                <span class="badge ${bad ? "badge-err" : "badge-ok"}">${escapeHtml(r.audit_status)}</span>
+              </div>
+              <div class="mono">Coords: (${r.lat}, ${r.lon}) | Block #${r.block_height}</div>
+              <div class="mono">Recomputed: ${escapeHtml(r.recomputed_hash.slice(0, 24))}...</div>
+              ${bad ? `
+                <div class="alert-text">⚠ ${escapeHtml(r.alert_reason)}</div>
+                <div style="margin-top:6px;">
+                  <button class="btn-green btn-xs" onclick="restoreRecord('${escapeHtml(r.uid)}')">向友軍副本還原</button>
+                </div>
+              ` : `
+                <div style="margin-top:5px;">
+                  <button class="btn-red btn-xs" onclick="triggerDbaTamper('${escapeHtml(r.uid)}')">針對此筆模擬 DBA 竄改</button>
+                </div>
+              `}
+            </div>
+          `;
+                }).join("");
+            }
+
+            renderMarkers(audit.records);
+        }
+
+        function renderBlocks(blocks) {
+            const list = document.getElementById("blockList");
+            list.innerHTML = [...blocks].reverse().map(b => `
+        <div class="card" style="border-left-color: var(--blue);">
+          <div class="card-head">
+            <strong>Block #${b.height}</strong>
+            <span class="badge badge-info">${escapeHtml(b.block_type)} (${b.leaf_count} leaves)</span>
+          </div>
+          <div class="mono">Merkle Root: ${escapeHtml(b.merkle_root.slice(0, 28))}...</div>
+          <div class="mono">Prev Hash:   ${escapeHtml(b.prev_hash.slice(0, 28))}...</div>
+        </div>
+      `).join("");
+        }
+
+        async function refreshAll() {
+            try {
+                const [auditRes, blocksRes] = await Promise.all([
+                    fetch("/api/audit"),
+                    fetch("/api/blocks")
+                ]);
+                if (!auditRes.ok || !blocksRes.ok) return;
+                const audit = await auditRes.json();
+                const blocksData = await blocksRes.json();
+                renderAudit(audit);
+                renderBlocks(blocksData.blocks || []);
+            } catch (_) {
+                // 靜默等待下一次 1 秒輪詢
+            }
+        }
+
+        refreshAll();
+        setInterval(refreshAll, 1000);
+    </script>
+</body>
+
+</html>

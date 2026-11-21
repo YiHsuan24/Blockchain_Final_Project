@@ -1,0 +1,354 @@
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import time
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec, utils
+
+
+# ==============================================================================
+# 1. 規範化 CoT 序列化與 SHA-256 雜湊
+# ==============================================================================
+
+def create_cot_payload(
+    unit_id: str,
+    target_type: str,
+    lat: float,
+    lon: float,
+    seq_no: int = 1,
+    stale_seconds: int = 300,
+) -> dict[str, Any]:
+    """建立標準化 CoT (Cursor-on-Target) 戰術情報載荷。"""
+    now = datetime.now(timezone.utc)
+    stale = now + timedelta(seconds=stale_seconds)
+    return {
+        "uid": f"{unit_id}-{seq_no:06d}",
+        "unit_id": unit_id,
+        "seq_no": seq_no,
+        "target_type": target_type,
+        "lat": round(float(lat), 6),
+        "lon": round(float(lon), 6),
+        "time": now.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+        "start": now.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+        "stale": stale.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+    }
+
+
+def canonicalize_payload(payload: dict[str, Any]) -> bytes:
+    """
+    將 JSON 載荷進行規範化序列化（鍵值排序、去除多餘空白）。
+    確保相同語意的資料在排部、營部與指揮中心算出完全一致的位元組序列。
+    """
+    return json.dumps(
+        payload,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    ).encode("utf-8")
+
+
+def compute_cot_hash(payload: dict[str, Any]) -> str:
+    """計算 CoT 原始載荷的 SHA-256 十六進位指紋（64 hex chars / 32 bytes）。"""
+    return hashlib.sha256(canonicalize_payload(payload)).hexdigest()
+
+
+# ==============================================================================
+# 2. 自主身分（AID）與 ECDSA P-256 硬體安全模組模擬
+# ==============================================================================
+
+class TacticalAID:
+    """
+    模擬終端硬體安全元件（Android Keystore / StrongBox TEE）。
+    採用 NIST P-256 (SECP256R1) 曲線，私鑰封裝於物件內部不提供匯出介面。
+    """
+
+    def __init__(self, unit_id: str) -> None:
+        self.unit_id = unit_id
+        self._private_key = ec.generate_private_key(ec.SECP256R1())
+        self._public_key = self._private_key.public_key()
+
+    @property
+    def public_key_pem(self) -> str:
+        """匯出 PEM 格式公鑰，供註冊至軍方許可制身分白名單。"""
+        return self._public_key.public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        ).decode("utf-8")
+
+    def sign_digest(self, hex_digest: str) -> str:
+        """對既有的 32-byte SHA-256 雜湊值進行 ECDSA Prehashed 簽章。"""
+        digest_bytes = bytes.fromhex(hex_digest)
+        if len(digest_bytes) != 32:
+            raise ValueError("SHA-256 digest 必須為 32 bytes。")
+        signature = self._private_key.sign(
+            digest_bytes,
+            ec.ECDSA(utils.Prehashed(hashes.SHA256())),
+        )
+        return signature.hex()
+
+    def sign_cot(self, cot_payload: dict[str, Any]) -> dict[str, Any]:
+        """計算 CoT 雜湊並產出不可拆解的密碼學簽章物件（Signed_CoT）。"""
+        payload_hash = compute_cot_hash(cot_payload)
+        signature_hex = self.sign_digest(payload_hash)
+        return {
+            "signer_id": self.unit_id,
+            "payload": cot_payload,
+            "payload_hash": payload_hash,
+            "signature": signature_hex,
+        }
+
+    @staticmethod
+    def verify_digest(hex_digest: str, signature_hex: str, public_key_pem: str) -> bool:
+        """以公鑰驗證指定 32-byte SHA-256 雜湊值的 ECDSA 簽章。"""
+        try:
+            public_key = serialization.load_pem_public_key(public_key_pem.encode("utf-8"))
+            digest_bytes = bytes.fromhex(hex_digest)
+            sig_bytes = bytes.fromhex(signature_hex)
+            public_key.verify(
+                sig_bytes,
+                digest_bytes,
+                ec.ECDSA(utils.Prehashed(hashes.SHA256())),
+            )
+            return True
+        except (InvalidSignature, ValueError, TypeError):
+            return False
+
+    @staticmethod
+    def verify_cot(signed_cot: dict[str, Any], public_key_pem: str) -> tuple[bool, str]:
+        """
+        完整驗證 Signed_CoT：
+        1. 重新計算明文 payload 的 SHA-256，防範只改明文未改 hash 欄位。
+        2. 比對重算雜湊與附帶的 payload_hash。
+        3. 以重算雜湊驗證 ECDSA 簽章，防範攻擊者同時偽造明文與 hash 欄位。
+        """
+        payload = signed_cot.get("payload")
+        claimed_hash = signed_cot.get("payload_hash", "")
+        signature_hex = signed_cot.get("signature", "")
+
+        if not isinstance(payload, dict):
+            return False, "INVALID_PAYLOAD_FORMAT"
+
+        recomputed_hash = compute_cot_hash(payload)
+        if not hmac.compare_digest(recomputed_hash, claimed_hash):
+            return False, "PAYLOAD_HASH_MISMATCH"
+
+        if not TacticalAID.verify_digest(recomputed_hash, signature_hex, public_key_pem):
+            return False, "INVALID_ECDSA_SIGNATURE"
+
+        return True, "VERIFIED"
+
+
+# ==============================================================================
+# 3. 梅克爾樹（Merkle Tree）聚合與 O(log N) 路徑驗證
+# ==============================================================================
+
+class MerkleTree:
+    """
+    二元梅克爾樹實作（SHA-256）：
+    - 葉節點為各子單位情資的 32-byte SHA-256 雜湊。
+    - 每層兩兩串接並雜湊：SHA256(left || right)。
+    - 若該層節點數量為奇數，依標準作法複製最後一個節點進行配對。
+    """
+
+    def __init__(self, leaf_hashes: list[str]) -> None:
+        if not leaf_hashes:
+            raise ValueError("MerkleTree 至少需要 1 個葉節點雜湊。")
+
+        leaves_bytes: list[bytes] = []
+        for h in leaf_hashes:
+            b = bytes.fromhex(h)
+            if len(b) != 32:
+                raise ValueError(f"葉節點雜湊長度錯誤（需為 32 bytes）：{h}")
+            leaves_bytes.append(b)
+
+        self.levels: list[list[bytes]] = []
+        self._build_tree(leaves_bytes)
+
+    @staticmethod
+    def _hash_pair(left: bytes, right: bytes) -> bytes:
+        return hashlib.sha256(left + right).digest()
+
+    def _build_tree(self, leaves: list[bytes]) -> None:
+        current_level = leaves
+        self.levels.append(current_level)
+
+        while len(current_level) > 1:
+            working = (
+                current_level
+                if len(current_level) % 2 == 0
+                else current_level + [current_level[-1]]
+            )
+            next_level = [
+                self._hash_pair(working[i], working[i + 1])
+                for i in range(0, len(working), 2)
+            ]
+            self.levels.append(next_level)
+            current_level = next_level
+
+    @property
+    def root(self) -> str:
+        """回傳頂層 Merkle Root（64 字元十六進位字串）。"""
+        return self.levels[-1][0].hex()
+
+    @property
+    def leaf_count(self) -> int:
+        return len(self.levels[0])
+
+    def get_proof(self, index: int) -> list[dict[str, str]]:
+        """
+        產生指定葉節點索引的梅克爾驗證路徑（Merkle Proof / Audit Path）。
+        路徑長度為 ceil(log2(N))，供指揮中心執行 SPV 輕量抽驗。
+        """
+        if index < 0 or index >= self.leaf_count:
+            raise IndexError(f"索引超出範圍：{index}（葉節點總數：{self.leaf_count}）")
+
+        proof: list[dict[str, str]] = []
+        idx = index
+
+        for level in self.levels[:-1]:
+            working = level if len(level) % 2 == 0 else level + [level[-1]]
+            if idx % 2 == 0:
+                sibling_idx = idx + 1
+                position = "right"
+            else:
+                sibling_idx = idx - 1
+                position = "left"
+
+            proof.append({
+                "position": position,
+                "hash": working[sibling_idx].hex(),
+            })
+            idx //= 2
+
+        return proof
+
+    @staticmethod
+    def verify_proof(
+        leaf_hash_hex: str,
+        proof: list[dict[str, str]],
+        expected_root_hex: str,
+    ) -> bool:
+        """
+        獨立驗證函式：僅憑單筆情報雜湊、Merkle Proof 與鏈上 Merkle Root，
+        即可在 O(log N) 時間內確認該情資是否包含於原始匯總且未遭修改。
+        """
+        try:
+            current = bytes.fromhex(leaf_hash_hex)
+            if len(current) != 32:
+                return False
+
+            for step in proof:
+                sibling = bytes.fromhex(step["hash"])
+                position = step["position"]
+                if position == "left":
+                    current = MerkleTree._hash_pair(sibling, current)
+                elif position == "right":
+                    current = MerkleTree._hash_pair(current, sibling)
+                else:
+                    return False
+
+            return hmac.compare_digest(current.hex(), expected_root_hex)
+        except (KeyError, ValueError, TypeError):
+            return False
+
+
+# ==============================================================================
+# 4. 單元驗證與效能基準測試（攻防驗證）
+# ==============================================================================
+
+if __name__ == "__main__":
+    print("=== [1] 初始化終端 AID 與許可制身分白名單 ===")
+    platoons = {
+        "Platoon-1": TacticalAID("Platoon-1"),
+        "Platoon-2": TacticalAID("Platoon-2"),
+        "Platoon-3": TacticalAID("Platoon-3"),
+    }
+    battalion_hq = TacticalAID("Battalion-HQ")
+
+    identity_registry: dict[str, str] = {
+        uid: aid.public_key_pem for uid, aid in platoons.items()
+    }
+    identity_registry["Battalion-HQ"] = battalion_hq.public_key_pem
+
+    print("=== [2] 基層單位產出 CoT 並以硬體私鑰簽章 ===")
+    raw_cots = [
+        create_cot_payload("Platoon-1", "Enemy_Tank", 25.017300, 121.539800, seq_no=1),
+        create_cot_payload("Platoon-2", "Enemy_Artillery", 25.021100, 121.543200, seq_no=1),
+        create_cot_payload("Platoon-3", "Hostile_UAV", 25.015500, 121.531000, seq_no=1),
+    ]
+    signed_cots = [
+        platoons[c["unit_id"]].sign_cot(c) for c in raw_cots
+    ]
+
+    for sc in signed_cots:
+        ok, status = TacticalAID.verify_cot(sc, identity_registry[sc["signer_id"]])
+        print(f"  {sc['signer_id']} 簽章驗證: {ok} ({status}) | Hash={sc['payload_hash'][:16]}...")
+
+    print("\n=== [3] 中間層級（營部）建立梅克爾樹並簽署 Merkle Root ===")
+    leaf_hashes = [sc["payload_hash"] for sc in signed_cots]
+    tree = MerkleTree(leaf_hashes)
+    root_sig = battalion_hq.sign_digest(tree.root)
+
+    root_ok = TacticalAID.verify_digest(
+        tree.root, root_sig, identity_registry["Battalion-HQ"]
+    )
+    print(f"  Merkle Root: {tree.root}")
+    print(f"  營部 Root 簽章驗證: {root_ok}")
+
+    # 抽驗 Platoon-3（索引 2，同時驗證奇數葉節點配對邏輯）
+    proof_p3 = tree.get_proof(2)
+    p3_ok = MerkleTree.verify_proof(signed_cots[2]["payload_hash"], proof_p3, tree.root)
+    print(f"  Platoon-3 SPV 路徑驗證（步數={len(proof_p3)}）: {p3_ok}")
+
+    print("\n=== [4] 攻防測試：模擬中繼層／DBA 竄改座標 0.0001 度 ===")
+    tampered_cot = json.loads(json.dumps(signed_cots[0]))
+    tampered_cot["payload"]["lat"] = 25.017400  # 僅微調 0.0001 度
+    tampered_cot["payload"]["target_type"] = "Civilian_Ambulance"
+
+    # 情況 A：DBA 只改明文，未改 payload_hash
+    ok_a, status_a = TacticalAID.verify_cot(tampered_cot, identity_registry["Platoon-1"])
+    print(f"  攻擊 A（僅改明文）驗證結果: {ok_a} ({status_a})")
+
+    # 情況 B：DBA 同時重算並覆蓋 payload_hash，企圖繞過雜湊比對
+    forged_hash = compute_cot_hash(tampered_cot["payload"])
+    tampered_cot["payload_hash"] = forged_hash
+    ok_b, status_b = TacticalAID.verify_cot(tampered_cot, identity_registry["Platoon-1"])
+    proof_p1 = tree.get_proof(0)
+    merkle_ok_b = MerkleTree.verify_proof(forged_hash, proof_p1, tree.root)
+    print(f"  攻擊 B（明文與雜湊同改）簽章驗證: {ok_b} ({status_b}) | Merkle 驗證: {merkle_ok_b}")
+
+    print("\n=== [5] 效能基準測試（報告第 5、6 節實測數據參考） ===")
+    n_batch = 500
+    bench_cots = [
+        create_cot_payload("Platoon-1", "Enemy_Tank", 25.0 + i * 0.0001, 121.5, seq_no=i)
+        for i in range(n_batch)
+    ]
+
+    t0 = time.perf_counter()
+    bench_hashes = [compute_cot_hash(c) for c in bench_cots]
+    t_hash = (time.perf_counter() - t0) * 1000
+
+    t0 = time.perf_counter()
+    bench_tree = MerkleTree(bench_hashes)
+    t_merkle = (time.perf_counter() - t0) * 1000
+
+    t0 = time.perf_counter()
+    bench_sigs = [platoons["Platoon-1"].sign_digest(h) for h in bench_hashes[:100]]
+    t_sign = (time.perf_counter() - t0) * 1000
+
+    t0 = time.perf_counter()
+    pub_pem = identity_registry["Platoon-1"]
+    for h, s in zip(bench_hashes[:100], bench_sigs):
+        assert TacticalAID.verify_digest(h, s, pub_pem)
+    t_verify = (time.perf_counter() - t0) * 1000
+
+    print(f"  {n_batch} 筆 CoT SHA-256 總耗時: {t_hash:.3f} ms（平均 {t_hash / n_batch:.4f} ms/筆）")
+    print(f"  {n_batch} 筆 Merkle Tree 聚合耗時: {t_merkle:.3f} ms（Proof 長度={len(bench_tree.get_proof(0))}）")
+    print(f"  100 筆 ECDSA P-256 簽章耗時: {t_sign:.3f} ms（平均 {t_sign / 100:.4f} ms/筆）")
+    print(f"  100 筆 ECDSA P-256 驗章耗時: {t_verify:.3f} ms（平均 {t_verify / 100:.4f} ms/筆）")
