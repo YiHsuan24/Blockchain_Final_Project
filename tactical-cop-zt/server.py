@@ -51,6 +51,7 @@ IDENTITY_REGISTRY: dict[str, str] = {
 IDENTITY_REGISTRY[BATTALION_AID.unit_id] = BATTALION_AID.public_key_pem
 
 LEDGER = TrustLedger(CHAIN_PATH, BATTALION_AID)
+LEDGER_MODE = "SINGLE_AGGREGATOR_AUDIT_LEDGER"  # 非跨節點共識網路
 
 # 模擬執行期狀態：序號、旁路 Gossip 指紋池、友軍誠實備份、斷網孤島佇列
 UNIT_SEQ: dict[str, int] = {uid: 0 for uid in PLATOON_IDS}
