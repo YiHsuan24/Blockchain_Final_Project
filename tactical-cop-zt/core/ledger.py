@@ -12,10 +12,21 @@ from core.crypto_core import MerkleTree, TacticalAID, canonicalize_payload
 
 class TrustLedger:
     """
-    許可制輕量狀態鏈（Trust Plane）：
-    - 僅儲存區塊頭與 32-byte Merkle Root，不儲存龐大明文圖資。
-    - 每個區塊以前一區塊雜湊（prev_hash）串接並由聚合節點（營部）以 AID 簽章。
-    - 以 Append-Only 方式落地於 JSON 帳本，供連續審計引擎比對。
+    許可制單聚合者雜湊簽章稽核鏈
+    (Permissioned Single-Aggregator Hash-Chained Audit Ledger)。
+
+    設計邊界：
+    1. 由單一服務程序維護雜湊鏈與 Merkle Commitment，
+       並由聚合者對區塊頭進行 ECDSA P-256 簽章。
+
+    2. 不包含跨獨立節點的帳本複製、Leader Election、
+       Raft 或 PBFT 共識。
+
+    3. 區塊提交成功僅代表本地寫入程序完成，
+       不代表跨節點確認或分散式最終性。
+
+    4. 本地歷史完整性驗證仍依賴聚合者簽章金鑰
+       及可信的驗證基準；無法單獨防止管理者重寫歷史。
     """
 
     def __init__(self, chain_path: Path, aggregator_aid: TacticalAID) -> None:
