@@ -3,23 +3,30 @@
 [![Python](https://img.shields.io/badge/Python-3.13.3-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg)](https://fastapi.tiangolo.com/)
 [![TAK Protocol](https://img.shields.io/badge/TAK-WinTAK--CIV%205.8.0%20%7C%20CoT%20XML-orange.svg)](https://www.tak.gov/)
-[![Cryptography](https://img.shields.io/badge/Crypto-ECDSA%20P--256%20%7C%20SHA--256%20%7C%20Merkle%20Tree-success.svg)]()
+[![Cryptography](https://img.shields.io/badge/Crypto-ECDSA%20P--256%20%7C%20SHA--256%20%7C%20RFC%206962%20Merkle-success.svg)]()
 
-本專案實作一套結合**自主身分（Autonomous Identity, AID）**、**梅克爾樹（Merkle Tree）層級聚合**與**許可制輕量狀態鏈**的雙軌解耦戰術情報原型系統，並直接支援美軍標準戰術情資終端 **WinTAK-CIV 5.8.0**（Cursor-on-Target XML 協定）實機接入。系統在維持戰術毫秒級地圖渲染（Data Plane）的前提下，賦予中央指揮所（COP）端到端驗證基層情資完整性、即時偵測特權資料庫管理者（Rogue DBA）竄改、揪出中繼節點惡意隱匿，以及斷網孤島復通合併的能力。
+本專案實作一套結合**自主身分（AID）簽章**、**梅克爾樹（Merkle Tree）微批次聚合**與**許可制單聚合者雜湊簽章稽核鏈**的雙軌戰術情報原型，並支援 TAK 生態系民用版終端 **WinTAK-CIV 5.8.0**（Cursor-on-Target XML）實機接入。系統在數據面即時更新作戰圖像（COP）的同時，讓中央指揮所能偵測特權資料庫管理者（Rogue DBA）的竄改與刪除、模擬偵測中繼層扣押，並支援斷網孤島復通合併。
+
+> **定位聲明**：本原型為單聚合者概念驗證（PoC）。簽章由後端以軟體金鑰代簽（非終端 TEE），尚未實作跨管理域見證節點或分散式共識，**不能宣稱已消除對單一帳本管理者的信任依賴**。詳見期末報告第 4.1.1 節威脅模型與第 5.3 節限制。
 
 ---
 
 ## 核心架構與技術特色
 
-1. **高速數據面與輕量信任面雙軌解耦（Dual-Track Architecture）**
-   - **Data Plane（高速數據面）**：完整 `Signed_CoT` 封包（508 Bytes）即時寫入明文資料庫（SQLite `cop_intel`）並渲染至 Leaflet 作戰圖像大屏，實測端到端總延遲僅 **19.03–35.28 ms**。
-   - **Trust Plane（輕量信任面）**：僅將 32-byte SHA-256 情報指紋以 0.5 秒微批次彙總建構二元梅克爾樹，並將單一 Merkle Root 簽章錨定於 Append-Only 狀態鏈，每日鏈上新增容量鎖定於常數級 **27.03 MB（二進位區塊頭）**，較全量上鏈節省最高 **99.87%** 儲存空間。
-2. **異質 TAK 終端實機接入（WinTAK-CIV CoT XML Ingestion）**
-   - 內建雙通道非同步攝取引擎（`core/cot_xml.py` + `server.py`），分離處理終端定位心跳（`UDP 127.0.0.1:6970` / `TCP 8087`，實施 15 秒頻率節流）與團隊目標群播（`UDP Multicast 224.10.10.1:17015`），自動解析 MIL-STD-2525 CoT Type（友軍 `a-f-G`、敵軍 `a-h-G`、中立 `a-n-G`、未知 `a-u-G`）並觸發 NIST P-256 ECDSA 簽章上鏈。
-3. **四幕攻防演練與連續密碼學審計（Continuous Audit & Self-Healing）**
-   - **DBA 竄改抓包與自癒還原**：每秒巡檢並強制重算明文紀錄雜湊，即使攻擊者連同資料庫 Hash 欄位一併偽造覆寫，仍立即觸發 `INVALID_ECDSA_SIGNATURE | MERKLE_PROOF_MISMATCH` 紅點閃爍告警，並支援一鍵向誠實友軍節點拉取簽章副本覆寫還原。
-   - **旁路 Gossip 抗隱匿（Omission Detection）**：比對旁路無線電廣播之 32-byte 交易指紋池與鏈上梅克爾葉節點，即時揪出中繼節點蓄意扣押漏報（`OMISSION_DETECTED`）。
-   - **斷網孤島復通（Partition & Rejoin）**：支援前線單位離線簽章佇列，專線恢復後以單一 `REJOIN_MERGE` 區塊無縫合併上鏈。
+1. **數據面與信任面雙軌解耦**
+   - **Data Plane**：驗章後立即寫入 SQLite `cop_intel` 並渲染至 Leaflet 戰情大屏（狀態先為 `PENDING_COMMIT`）。
+   - **Trust Plane**：32-byte SHA-256 指紋進入待錨定佇列，背景任務每 **0.5 秒（或滿 256 筆）** 建成一棵梅克爾樹，由聚合者簽署區塊頭後追加至 Append-Only JSONL 帳本（`trust_chain.jsonl`，fsync 持久化，重啟後延續）。
+   - **RFC 6962 風格梅克爾樹**：葉 `SHA256(0x00‖leaf)`、內部 `SHA256(0x01‖L‖R)`、奇數節點晉升不複製，避免 CVE-2012-2459 類問題；驗證時綁定已簽署的 `leaf_count`。
+2. **WinTAK-CIV 實機接入**
+   - 雙通道非同步攝取：終端自身定位（`UDP 127.0.0.1:6970`／`TCP 8087`）與團隊群播（`UDP Multicast 224.10.10.1:17015`）。
+   - **依發報終端判定簽章身分**（終端 uid 綁定 → `<link relation="p-p">` 父終端 → `parent_callsign`），不依目標名稱。
+   - 原始 CoT 的 `uid`、觀測時間、`raw_xml_sha256` 一併納入簽章；以內容指紋過濾 WinTAK 的定期重播。
+3. **五幕攻防與連續審計**
+   - **DBA 竄改**：即使連同雜湊欄位一併偽造，仍觸發 `INVALID_ECDSA_SIGNATURE | MERKLE_PROOF_MISMATCH`。
+   - **DBA 刪除**：以帳本承諾的 uid 比對，觸發 `MISSING_RECORD`；清除錨定欄位觸發 `COMMITMENT_REFERENCE_REMOVED`。
+   - **副本還原**：副本須通過簽章驗證且指紋等於帳本承諾，再由帳本重建 Merkle Proof 覆寫（可還原已刪除列）。
+   - **中繼扣押（同程序模擬）**：Gossip 指紋池與帳本比對 → `OMISSION_DETECTED`。
+   - **斷網復通（同程序模擬）**：離線簽章佇列於復通後以單一 `REJOIN_MERGE` 區塊合併。
 
 ---
 
@@ -28,69 +35,78 @@
 ```text
 tactical-cop-zt/
 ├── core/
-│   ├── crypto_core.py      # 規範化 CoT 序列化、SHA-256、NIST P-256 ECDSA 簽驗章、二元梅克爾樹與 SPV 驗證
-│   ├── ledger.py           # 許可制 Append-Only 狀態鏈與全鏈完整性校驗
-│   └── cot_xml.py          # WinTAK / ATAK 標準 CoT XML 封包提取與 MIL-STD-2525 屬性映射解析器
-├── templates/
-│   └── cop.html            # 中央指揮所零信任戰情大屏（Leaflet 互動地圖、三幕攻防控制台、連續審計儀表板）
+│   ├── crypto_core.py      # 規範化 CoT 序列化、SHA-256、ECDSA P-256、RFC 6962 梅克爾樹與 SPV 驗證、金鑰持久化
+│   ├── ledger.py           # Append-Only JSONL 稽核鏈、leaf_count 綁定、全鏈驗證、uid 索引
+│   └── cot_xml.py          # CoT XML 解析、發報終端識別、MIL-STD-2525 屬性映射
+├── static/
+│   └── cop.html            # 中央指揮所戰情大屏（Leaflet 地圖、攻防控制台、連續審計儀表板）
 ├── scripts/
-│   └── benchmark.py        # 多輪密碼學與梅克爾樹批次壓測腳本（N = 100 / 500 / 1000）
-├── server.py               # FastAPI 雙軌後端、WinTAK TCP/UDP Multicast 監聽器與背景連續審計引擎
-├── requirements.txt        # Python 套件相依清單
-└── README.md
+│   └── benchmark.py        # 30 輪密碼學與梅克爾樹壓測（N = 100 / 500 / 1000）與儲存估算
+├── data/                   # 執行期資料（帳本、資料庫、金鑰；除壓測報告外皆不納入版控）
+├── server.py               # FastAPI 雙軌後端、微批次聚合、連續審計與 WinTAK 監聽器
+├── CHANGES_v8.md           # v8 修正說明
+└── requirements.txt
 ```
 
 ---
 
-## 快速啟動指南
+## 快速啟動
 
-### 1. 環境建置與安裝依賴
-建議使用 **Python 3.11+**（實測環境為 Python 3.13.3）：
-
+### 1. 安裝
 ```bash
-git clone https://github.com/<your-username>/tactical-cop-zt.git
-cd tactical-cop-zt
+git clone https://github.com/YiHsuan24/Blockchain_Final_Project.git
+cd Blockchain_Final_Project/tactical-cop-zt
 
 python -m venv .venv
-# Windows (Git Bash / MINGW64)
-source .venv/Scripts/activate
-# Linux / macOS
-# source .venv/bin/activate
-
+source .venv/Scripts/activate      # Windows (Git Bash)
+# source .venv/bin/activate        # Linux / macOS
 pip install -r requirements.txt
 ```
 
-### 2. 啟動零信任戰情後端與大屏
+### 2. 啟動後端與戰情大屏
 ```bash
-uvicorn server:app --reload --host 127.0.0.1 --port 8000
+uvicorn server:app --host 127.0.0.1 --port 8000
 ```
-啟動後開啟瀏覽器前往 **`http://127.0.0.1:8000/`**，即可進入戰情大屏進行網頁端四幕攻防測試。
+開啟 **`http://127.0.0.1:8000/`**。首次啟動會在 `data/` 建立帳本與原型金鑰（`data/keys/`，未加密，**請勿提交**）。
 
-### 3. 串接實機 WinTAK-CIV 終端（選配）
-若本機已安裝 **WinTAK-CIV 5.8.0**，可依以下設定將真實戰術標繪即時同步至本系統：
-1. 開啟 WinTAK 右下角 **`Settings` → `Network Preferences` → `Manage Outputs`**，新增兩條已勾選輸出：
-   - **定位心跳**：Protocol `UDP`、Address `127.0.0.1`、Port `6970`（或 `TCP 127.0.0.1:8087`）
-   - **目標群播**：Protocol `UDP`、Address `224.10.10.1`、Port `17015`
-2. 於 WinTAK 地圖使用 **`Point Dropper`** 放置目標後，點擊右側清單該目標旁的 **`SEND` → `Teams -> Cyan`** 送出，瀏覽器戰情地圖將在 1 秒內自動渲染該點位並完成鏈上驗證。
+可選環境變數：
 
-### 4. 執行密碼學效能基準壓測
+| 變數 | 預設 | 說明 |
+| :--- | :--- | :--- |
+| `TCOP_BATCH_INTERVAL_S` | `0.5` | 信任面微批次週期（秒） |
+| `TCOP_BATCH_MAX_LEAVES` | `256` | 單一區塊最大葉節點數 |
+| `TCOP_STRICT_IDENTITY` | `0` | `1`＝無法判定發報終端時拒收 |
+| `TCOP_TAK_DEBUG` | `0` | `1`＝印出被過濾或去重的 TAK 封包 |
+| `TCOP_HEARTBEAT_KEEPALIVE_S` | `60` | 終端未移動時的存活心跳間隔 |
+
+### 3. 串接 WinTAK-CIV（選配）
+1. WinTAK **Settings → Network Preferences → Manage Outputs** 新增：
+   - 定位心跳：`UDP 127.0.0.1:6970`（或 `TCP 127.0.0.1:8087`）
+   - 目標群播：`UDP 224.10.10.1:17015`
+2. 終端呼號設為 `Platoon-1`（或 `Platoon-2`、`Platoon-3`），先等待一次自身定位，再以 **Send → Teams** 分享目標。
+
+### 4. 壓測與驗證 API
 ```bash
-python scripts/benchmark.py
+python -m scripts.benchmark                          # 產生 data/benchmark_report.md
+curl http://127.0.0.1:8000/api/audit                 # 連續審計結果
+curl http://127.0.0.1:8000/api/ledger/verify_disk    # 直接驗證磁碟上的帳本檔
 ```
 
 ---
 
-## 實測效能數據摘要
+## 實測效能摘要（v8）
 
-測試平台：Windows 11 / Python 3.13.3 / Intel64 Family 6 Model 140 Stepping 2
+測試平台：Windows 11／Python 3.13.3／cryptography 50.0.2／Intel64 Family 6 Model 140；30 輪，預熱 200 次。
 
 | 評估項目 | 實測數據 | 備註 |
 | :--- | :---: | :--- |
-| **AID Sign（單筆 ECDSA P-256 簽章）** | `0.3737 ~ 0.5350 ms` | 前線終端硬體級簽章開銷 |
-| **Merkle Proof（建樹與 SPV 驗證）** | `2.3929 ~ 4.0591 ms` | 1000 筆批次建樹 + 簽章僅需 `5.30 ms` |
-| **Data Plane（端到端攝取至落盤總延遲）** | `19.0316 ~ 35.2826 ms` | 遠低於 `100 ms` 戰術指管即時性門檻 |
-| **單筆全套密碼學均攤開銷** | `0.6034 ~ 0.6893 ms` | 含 SHA-256、簽驗章、梅克爾建樹與路徑抽驗 |
-| **每日鏈上儲存容量（0.5s 微批次聚合）** | `27.03 MB / 日` | 旅級 500 筆/秒高載下較全量上鏈節省 **99.87%** |
+| 單筆全套密碼學開銷（中位數／p95） | `0.36～0.58 ms`／`≤ 1.22 ms` | 含 SHA-256、簽驗章、均攤建樹與 SPV 抽驗 |
+| 1000 筆建樹＋區塊簽章 | `4.29 ms` | Proof 深度 10 步 |
+| 數據面（驗章＋SQLite 寫入） | `10.4～31.2 ms` | 實機大屏瞬時值，主要為磁碟 I/O |
+| 信任面提交（建樹＋簽章＋JSONL fsync） | `15.4～35.2 ms` | 實機大屏瞬時值，主要為磁碟 I/O |
+| 旅級每日帳本容量（500 筆/秒） | `3.55 GiB`（JSONL）／`1.64 GiB`（二進位估算） | 含葉節點，較全量上鏈節省 82.9%／92.1% |
+
+完整表格見 `tactical-cop-zt/data/benchmark_report.md` 與期末報告第 5、6 節。
 
 ---
 
