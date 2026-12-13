@@ -21,6 +21,7 @@ from core.crypto_core import (  # noqa: E402
     MerkleTree,
     TacticalAID,
     canonicalize_payload,
+    compute_bound_leaf_digest,
     compute_cot_hash,
     create_cot_payload,
 )
@@ -32,8 +33,8 @@ SECONDS_PER_DAY = 86_400
 
 # 緊湊二進位區塊頭固定長度（設計估算，非實作；單位：Bytes）：
 # height(8) + timestamp_us(8) + prev_hash(32) + merkle_root(32)
-# + leaf_count(4) + aggregator_id(16) + raw_ecdsa_p256_sig_r_s(64) = 164 Bytes
-COMPACT_BINARY_HEADER_BYTES = 164
+# + leaf_count(4) + aggregator_id(16) + merkle_scheme(1) + raw_ecdsa_p256_sig_r_s(64) = 165 Bytes
+COMPACT_BINARY_HEADER_BYTES = 165
 # 緊湊二進位每個葉節點：32-byte 指紋 + 8-byte 情資序號索引（設計估算）
 COMPACT_BINARY_LEAF_BYTES = 32 + 8
 
@@ -111,16 +112,17 @@ def run_latency_benchmark(
                     raise RuntimeError("ECDSA 驗章失敗")
             verify_totals.append((time.perf_counter() - t0) * 1000)
 
-            # 4. 營部建構梅克爾樹 + 區塊頭簽章
+            # 4. 營部建構 UID-Bound 梅克爾樹（含 uid 綁定摘要）+ 區塊頭簽章
             t0 = time.perf_counter()
-            tree = MerkleTree(hashes)
+            bound = [compute_bound_leaf_digest(c["uid"], h) for c, h in zip(cots, hashes)]
+            tree = MerkleTree(bound)
             _ = battalion_aid.sign_digest(tree.root)
             merkle_build_totals.append((time.perf_counter() - t0) * 1000)
             proof_depth = len(tree.get_proof(0))
 
             # 5. SPV 路徑產生與單筆抽驗（全量 n 筆取平均）
             t0 = time.perf_counter()
-            for idx, h in enumerate(hashes):
+            for idx, h in enumerate(bound):
                 proof = tree.get_proof(idx)
                 if not MerkleTree.verify_proof(h, proof, tree.root):
                     raise RuntimeError("Merkle Proof 驗證失敗")
@@ -171,6 +173,7 @@ def measure_unit_sizes() -> dict[str, int]:
         "leaf_count": 100,
         "aggregator_id": "Battalion-HQ",
         "block_type": "MICRO_BATCH",
+        "merkle_scheme": "UID_BOUND_V1",
     }
     block_hash = hashlib.sha256(
         canonicalize_payload(sample_header)).hexdigest()
@@ -272,7 +275,7 @@ def build_markdown_report(
         f"區塊頭（JSON）= **{sizes['header_json_bytes']} Bytes**；"
         f"每個葉節點於帳本 JSONL 中 = **{sizes['leaf_json_bytes']:.1f} Bytes**（leaf_hash + leaf_uid）；"
         f"緊湊二進位估算：區塊頭 {sizes['header_binary_bytes']} Bytes、每葉 {sizes['leaf_binary_bytes']} Bytes。",
-        "- **Merkle 樹**：RFC 6962 風格（葉 0x00／內部 0x01 前綴，奇數節點晉升不複製）。",
+        "- **Merkle 樹**：RFC 6962 風格（葉 0x00／內部 0x01 前綴，奇數節點晉升不複製）；葉節點輸入為 UID-Bound 摘要（UID_BOUND_V1）。",
         "",
         "#### 表 5-1：不同情資批次規模之密碼學與梅克爾樹延遲（單筆：中位數 / p95 (±SD)，ms）",
         "",
