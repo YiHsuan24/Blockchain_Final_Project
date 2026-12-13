@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+data/*.db
+data/*.json
+data/*.jsonl
+# 原型軟體金鑰（勿提交）
+data/keys/
