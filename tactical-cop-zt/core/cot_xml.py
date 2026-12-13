@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import hashlib
 import re
 import xml.etree.ElementTree as ET
 from typing import Any
+
+# 單一 CoT 事件大小上限（防止異常巨大封包耗盡解析資源）
+MAX_EVENT_BYTES = 64 * 1024
 
 # 軍標代碼前綴對應表（MIL-STD-2525 Affiliation）
 COT_TYPE_LABELS: dict[str, str] = {
@@ -12,6 +16,11 @@ COT_TYPE_LABELS: dict[str, str] = {
     "a-u": "Unknown_Contact",    # 不明 (Unknown)
     "b-m-p-w": "Waypoint_Mark",  # 航點/標記點
 }
+
+# TAK 終端自身識別碼前綴（WinTAK：Windows SID；ATAK：ANDROID-）
+DEVICE_UID_PREFIXES = ("S-1-5-21-", "ANDROID-")
+
+_PLATOON_RE = re.compile(r"platoon[\s_\-]*(\d+)", re.IGNORECASE)
 
 
 def map_cot_type(raw_type: str, callsign: str = "") -> str:
@@ -25,14 +34,24 @@ def map_cot_type(raw_type: str, callsign: str = "") -> str:
     return f"{tag}({callsign})" if callsign else tag
 
 
-def map_callsign_to_aid(callsign: str, available_units: list[str]) -> str:
-    """依 WinTAK 呼號對應至許可制 AID 單位；未指定時預設掛載於 Platoon-1 邊緣簽章閘道。"""
-    cs = callsign.lower()
-    if "2" in cs or "bravo" in cs:
-        return "Platoon-2" if "Platoon-2" in available_units else available_units[0]
-    if "3" in cs or "charlie" in cs:
-        return "Platoon-3" if "Platoon-3" in available_units else available_units[0]
-    return available_units[0]
+def callsign_to_unit(callsign: str, available_units: list[str]) -> str | None:
+    """
+    僅依「發報終端本身的呼號」（例如 Platoon-1）對應許可制 AID 單位。
+    注意：不可用目標標記名稱（如 Enemy2）判定身分——
+    舊版以呼號中是否含有字元 "2" 判定，會把 Platoon-1 標繪的 Enemy2 誤歸為 Platoon-2。
+    """
+    m = _PLATOON_RE.search(callsign or "")
+    if not m:
+        return None
+    unit = f"Platoon-{int(m.group(1))}"
+    return unit if unit in available_units else None
+
+
+def is_device_self_report(raw_uid: str, detail: ET.Element | None) -> bool:
+    """判斷是否為終端自身定位（SA 心跳），而非終端標繪的目標點位。"""
+    if raw_uid.startswith(DEVICE_UID_PREFIXES):
+        return True
+    return detail is not None and detail.find("takv") is not None
 
 
 def extract_cot_events(buffer: str) -> tuple[list[str], str]:
@@ -43,16 +62,26 @@ def extract_cot_events(buffer: str) -> tuple[list[str], str]:
     for match in pattern.finditer(buffer):
         events.append(match.group(0))
         last_end = match.end()
-    return events, buffer[last_end:]
+    rest = buffer[last_end:]
+    # 緩衝區若累積過大仍無完整事件，捨棄以避免記憶體膨脹
+    if len(rest) > MAX_EVENT_BYTES:
+        rest = ""
+    return events, rest
 
 
-def parse_cot_xml(xml_str: str, available_units: list[str]) -> dict[str, Any] | None:
+def parse_cot_xml(xml_str: str) -> dict[str, Any] | None:
     """
-    解析單筆標準 CoT XML 封包。
-    過濾掉 WinTAK 自身的純心跳定位（t-x-d-d 刪除指令等），保留戰術標記與單位動態。
+    解析單筆標準 CoT XML 封包，回傳目標資訊與「發報來源」資訊。
+    身分判定（哪個 AID 簽章）由呼叫端依 device binding 決定，本函式不做猜測。
     """
+    raw_bytes = xml_str.strip().encode("utf-8")
+    if len(raw_bytes) > MAX_EVENT_BYTES:
+        return None
+    if b"<!DOCTYPE" in raw_bytes or b"<!ENTITY" in raw_bytes:
+        return None  # CoT 不需要 DTD；直接拒絕以避免實體展開類攻擊
+
     try:
-        root = ET.fromstring(xml_str.strip())
+        root = ET.fromstring(raw_bytes)
     except ET.ParseError:
         return None
 
@@ -60,9 +89,6 @@ def parse_cot_xml(xml_str: str, available_units: list[str]) -> dict[str, Any] | 
         return None
 
     cot_type = root.attrib.get("type", "")
-    # raw_uid = root.attrib.get("uid", "")
-    # if raw_uid.startswith("S-1-5-21-"):
-    # return None
     # 忽略純刪除控制指令
     if cot_type.startswith("t-x-d"):
         return None
@@ -77,26 +103,38 @@ def parse_cot_xml(xml_str: str, available_units: list[str]) -> dict[str, Any] | 
     except (KeyError, ValueError):
         return None
 
-    # 過濾 (0, 0) 無效預設座標
-    if lat == 0.0 and lon == 0.0:
+    # 過濾 (0, 0) 無效預設座標與超出範圍座標
+    if (lat == 0.0 and lon == 0.0) or not (-90 <= lat <= 90 and -180 <= lon <= 180):
         return None
 
+    raw_uid = root.attrib.get("uid", "")
     callsign = ""
+    parent_uid = ""
+    parent_callsign = ""
     detail = root.find("detail")
     if detail is not None:
         contact = detail.find("contact")
         if contact is not None:
             callsign = contact.attrib.get("callsign", "")
+        for link in detail.findall("link"):
+            if link.attrib.get("relation") == "p-p":
+                parent_uid = link.attrib.get("uid", "")
+                parent_callsign = link.attrib.get("parent_callsign", "")
+                break
 
-    unit_id = map_callsign_to_aid(callsign, available_units)
-    target_type = map_cot_type(cot_type, callsign)
+    self_report = is_device_self_report(raw_uid, detail)
 
     return {
-        "raw_uid": root.attrib.get("uid", ""),
-        "unit_id": unit_id,
-        "target_type": target_type,
+        "raw_uid": raw_uid,
+        "cot_type": cot_type,
+        "cot_time": root.attrib.get("time", ""),
+        "target_type": map_cot_type(cot_type, callsign),
         "lat": lat,
         "lon": lon,
-        "cot_type": cot_type,
         "callsign": callsign,
+        "is_self_report": self_report,
+        # 發報終端：自身定位即為本身；標繪點位取 <link relation="p-p"> 之父節點
+        "src_device_uid": raw_uid if self_report else parent_uid,
+        "src_callsign": callsign if self_report else parent_callsign,
+        "raw_xml_sha256": hashlib.sha256(raw_bytes).hexdigest(),
     }

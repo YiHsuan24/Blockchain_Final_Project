@@ -5,6 +5,7 @@ import hmac
 import json
 import time
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any
 
 from cryptography.exceptions import InvalidSignature
@@ -23,11 +24,21 @@ def create_cot_payload(
     lon: float,
     seq_no: int = 1,
     stale_seconds: int = 300,
+    ext: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """建立標準化 CoT (Cursor-on-Target) 戰術情報載荷。"""
+    """
+    建立標準化 CoT (Cursor-on-Target) 戰術情報載荷。
+
+    ext：來源追溯欄位（一併納入簽章範圍），例如：
+      - cot_uid：WinTAK/ATAK 原始事件 uid
+      - cot_time：原始 CoT 事件之觀測時間（與後端接收時間 time 區分）
+      - raw_xml_sha256：原始 CoT XML 位元組之 SHA-256
+      - src_device_uid：發報終端裝置 uid
+      - identity_source：簽章身分判定依據（device_binding / parent_callsign / api / fallback）
+    """
     now = datetime.now(timezone.utc)
     stale = now + timedelta(seconds=stale_seconds)
-    return {
+    payload: dict[str, Any] = {
         "uid": f"{unit_id}-{seq_no:06d}",
         "unit_id": unit_id,
         "seq_no": seq_no,
@@ -37,7 +48,9 @@ def create_cot_payload(
         "time": now.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
         "start": now.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
         "stale": stale.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+        "ext": dict(ext or {}),
     }
+    return payload
 
 
 def canonicalize_payload(payload: dict[str, Any]) -> bytes:
@@ -68,10 +81,36 @@ class TacticalAID:
     採用 NIST P-256 (SECP256R1) 曲線，私鑰封裝於物件內部不提供匯出介面。
     """
 
-    def __init__(self, unit_id: str) -> None:
+    def __init__(self, unit_id: str, private_key: ec.EllipticCurvePrivateKey | None = None) -> None:
         self.unit_id = unit_id
-        self._private_key = ec.generate_private_key(ec.SECP256R1())
+        self._private_key = private_key or ec.generate_private_key(ec.SECP256R1())
         self._public_key = self._private_key.public_key()
+
+    @classmethod
+    def load_or_create(cls, unit_id: str, key_dir: Path) -> "TacticalAID":
+        """
+        從本地金鑰目錄載入既有私鑰；不存在時產生並保存。
+
+        注意：此為原型「軟體金鑰模擬」，私鑰以未加密 PEM 存於磁碟，
+        目的僅在於讓系統重啟後仍能驗證歷史簽章與區塊；
+        正式部署應改由 Android Keystore / StrongBox / HSM 保管且不可匯出。
+        """
+        key_dir.mkdir(parents=True, exist_ok=True)
+        key_path = key_dir / f"{unit_id}.pem"
+        if key_path.exists():
+            private_key = serialization.load_pem_private_key(key_path.read_bytes(), password=None)
+            if not isinstance(private_key, ec.EllipticCurvePrivateKey):
+                raise ValueError(f"{key_path} 不是 EC 私鑰。")
+            return cls(unit_id, private_key)
+        aid = cls(unit_id)
+        key_path.write_bytes(
+            aid._private_key.private_bytes(
+                encoding=serialization.Encoding.PEM,
+                format=serialization.PrivateFormat.PKCS8,
+                encryption_algorithm=serialization.NoEncryption(),
+            )
+        )
+        return aid
 
     @property
     def public_key_pem(self) -> str:
@@ -150,44 +189,53 @@ class TacticalAID:
 
 class MerkleTree:
     """
-    二元梅克爾樹實作（SHA-256）：
-    - 葉節點為各子單位情資的 32-byte SHA-256 雜湊。
-    - 每層兩兩串接並雜湊：SHA256(left || right)。
-    - 若該層節點數量為奇數，依標準作法複製最後一個節點進行配對。
+    二元梅克爾樹（SHA-256，RFC 6962 / RFC 9162 相容之樹形與雜湊前綴）：
+
+    - 葉節點雜湊：LeafHash = SHA256(0x00 || leaf)，其中 leaf 為 32-byte 情報指紋。
+    - 內部節點雜湊：NodeHash = SHA256(0x01 || left || right)。
+      以不同前綴做 domain separation，避免「把內部節點偽裝成葉節點」的第二原像攻擊。
+    - 奇數節點：直接晉升至上一層（不複製配對）。
+      舊版「複製最後一個節點」會使 [a,b,c] 與 [a,b,c,c] 得到相同 Merkle Root
+      （即 Bitcoin CVE-2012-2459 類型問題），本版已移除。
+      逐層晉升所得樹形與 RFC 6962 之 MTH 定義一致。
     """
+
+    LEAF_PREFIX = b"\x00"
+    NODE_PREFIX = b"\x01"
 
     def __init__(self, leaf_hashes: list[str]) -> None:
         if not leaf_hashes:
             raise ValueError("MerkleTree 至少需要 1 個葉節點雜湊。")
 
-        leaves_bytes: list[bytes] = []
+        leaves: list[bytes] = []
         for h in leaf_hashes:
             b = bytes.fromhex(h)
             if len(b) != 32:
                 raise ValueError(f"葉節點雜湊長度錯誤（需為 32 bytes）：{h}")
-            leaves_bytes.append(b)
+            leaves.append(self._hash_leaf(b))
 
         self.levels: list[list[bytes]] = []
-        self._build_tree(leaves_bytes)
+        self._build_tree(leaves)
 
-    @staticmethod
-    def _hash_pair(left: bytes, right: bytes) -> bytes:
-        return hashlib.sha256(left + right).digest()
+    @classmethod
+    def _hash_leaf(cls, leaf: bytes) -> bytes:
+        return hashlib.sha256(cls.LEAF_PREFIX + leaf).digest()
+
+    @classmethod
+    def _hash_pair(cls, left: bytes, right: bytes) -> bytes:
+        return hashlib.sha256(cls.NODE_PREFIX + left + right).digest()
 
     def _build_tree(self, leaves: list[bytes]) -> None:
         current_level = leaves
         self.levels.append(current_level)
 
         while len(current_level) > 1:
-            working = (
-                current_level
-                if len(current_level) % 2 == 0
-                else current_level + [current_level[-1]]
-            )
             next_level = [
-                self._hash_pair(working[i], working[i + 1])
-                for i in range(0, len(working), 2)
+                self._hash_pair(current_level[i], current_level[i + 1])
+                for i in range(0, len(current_level) - 1, 2)
             ]
+            if len(current_level) % 2 == 1:
+                next_level.append(current_level[-1])  # 奇數節點直接晉升
             self.levels.append(next_level)
             current_level = next_level
 
@@ -202,30 +250,22 @@ class MerkleTree:
 
     def get_proof(self, index: int) -> list[dict[str, str]]:
         """
-        產生指定葉節點索引的梅克爾驗證路徑（Merkle Proof / Audit Path）。
-        路徑長度為 ceil(log2(N))，供指揮中心執行 SPV 輕量抽驗。
+        產生指定葉節點索引的梅克爾驗證路徑（Audit Path）。
+        路徑長度 <= ceil(log2(N))；晉升而無兄弟節點的層級不產生步驟。
         """
         if index < 0 or index >= self.leaf_count:
             raise IndexError(f"索引超出範圍：{index}（葉節點總數：{self.leaf_count}）")
 
         proof: list[dict[str, str]] = []
         idx = index
-
         for level in self.levels[:-1]:
-            working = level if len(level) % 2 == 0 else level + [level[-1]]
             if idx % 2 == 0:
-                sibling_idx = idx + 1
-                position = "right"
+                if idx + 1 < len(level):
+                    proof.append({"position": "right", "hash": level[idx + 1].hex()})
+                # 否則：本節點為奇數晉升節點，此層無兄弟
             else:
-                sibling_idx = idx - 1
-                position = "left"
-
-            proof.append({
-                "position": position,
-                "hash": working[sibling_idx].hex(),
-            })
+                proof.append({"position": "left", "hash": level[idx - 1].hex()})
             idx //= 2
-
         return proof
 
     @staticmethod
@@ -235,16 +275,19 @@ class MerkleTree:
         expected_root_hex: str,
     ) -> bool:
         """
-        獨立驗證函式：僅憑單筆情報雜湊、Merkle Proof 與鏈上 Merkle Root，
-        即可在 O(log N) 時間內確認該情資是否包含於原始匯總且未遭修改。
+        獨立驗證函式：僅憑單筆情報指紋、Merkle Proof 與鏈上 Merkle Root，
+        即可在 O(log N) 時間內確認該情資包含於該次匯總且未遭修改。
         """
         try:
-            current = bytes.fromhex(leaf_hash_hex)
-            if len(current) != 32:
+            leaf = bytes.fromhex(leaf_hash_hex)
+            if len(leaf) != 32:
                 return False
+            current = MerkleTree._hash_leaf(leaf)
 
             for step in proof:
                 sibling = bytes.fromhex(step["hash"])
+                if len(sibling) != 32:
+                    return False
                 position = step["position"]
                 if position == "left":
                     current = MerkleTree._hash_pair(sibling, current)
