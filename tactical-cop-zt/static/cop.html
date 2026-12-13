@@ -564,9 +564,11 @@
                 if (data.status === "LOCAL_OFFLINE_QUEUED") {
                     setLog(`${unit_id} 處於斷網孤島，情資 ${data.uid} 已簽章暫存本地微鏈（累積 ${data.offline_queue_size} 筆）。`);
                 } else if (data.status === "OMITTED_BY_BATTALION") {
-                    setLog(`已模擬營部扣押 ${data.uid}！但 32-byte 指紋已由旁路 Gossip 廣播，審計引擎即將告警。`);
+                    setLog(`已模擬營部扣押 ${data.uid}！但其指紋與簽章已由旁路 Gossip 廣播，審計引擎即將告警。`);
                 } else {
-                    setLog(`${data.uid} 已寫入 Block #${data.block_height}｜Sign ${data.metrics_ms.aid_sign_ms} ms｜DataPlane ${data.metrics_ms.total_data_plane_ms} ms`);
+                    setLog(data.block_height != null
+                        ? `${data.uid} 已錨定 Block #${data.block_height}｜Sign ${data.metrics_ms.aid_sign_ms} ms｜DataPlane ${data.metrics_ms.total_data_plane_ms} ms`
+                        : `${data.uid} 已進入數據面，${data.metrics_ms.batch_interval_s}s 內由微批次錨定上鏈｜Sign ${data.metrics_ms.aid_sign_ms} ms｜DataPlane ${data.metrics_ms.total_data_plane_ms} ms`);
                 }
                 await refreshAll();
             } catch (err) {
@@ -588,6 +590,19 @@
                 setLog(`竄改失敗：${err.message}`);
             }
         }
+
+        async function triggerDbaDelete(uid = null) {
+            try {
+                const data = await apiPost("/api/demo/delete_dba", { uid });
+                setLog(`內鬼 DBA 已執行 DELETE 刪除 ${data.deleted_uid}！審計引擎將比對帳本承諾。`);
+                await refreshAll();
+            } catch (err) {
+                setLog(`刪除失敗：${err.message}`);
+            }
+        }
+
+        const OK_STATUSES = ["VERIFIED", "PENDING_COMMIT"];
+        const blockLabel = (h) => (h === null || h === undefined) ? "待錨定" : `Block #${h}`;
 
         async function restoreRecord(uid) {
             try {
@@ -633,7 +648,8 @@
 
             markerLayer.clearLayers();
             records.forEach((r) => {
-                const isTampered = r.audit_status !== "VERIFIED";
+                if (r.lat === null || r.lat === undefined || r.lon === null || r.lon === undefined) return;
+                const isTampered = !OK_STATUSES.includes(r.audit_status);
                 const icon = L.divIcon({
                     className: "",
                     html: `<div class="tactical-dot ${isTampered ? "dot-tampered" : "dot-verified"}"></div>`,
@@ -648,7 +664,7 @@
             </div>
             <div>目標：<b>${escapeHtml(r.target_type)}</b></div>
             <div>座標：${r.lat}, ${r.lon}</div>
-            <div>錨定區塊：Block #${r.block_height}</div>
+            <div>錨定區塊：${blockLabel(r.block_height)}</div>
             ${isTampered ? `<div style="color:#fca5a5;margin-top:4px;">異常：${escapeHtml(r.alert_reason)}</div>
               <button class="btn-green btn-xs" style="margin-top:6px;width:100%;" onclick="restoreRecord('${escapeHtml(r.uid)}')">向誠實友軍還原原始資料</button>` : ""}
           </div>
@@ -725,15 +741,15 @@
                 recList.innerHTML = `<div class="mono">尚無情資紀錄，請點擊「1. 排部正常回報」開始。</div>`;
             } else {
                 recList.innerHTML = [...audit.records].reverse().map(r => {
-                    const bad = r.audit_status !== "VERIFIED";
+                    const bad = !OK_STATUSES.includes(r.audit_status);
                     return `
             <div class="card ${bad ? "tampered" : ""}">
               <div class="card-head">
                 <span><strong>${escapeHtml(r.uid)}</strong> · ${escapeHtml(r.target_type)}</span>
                 <span class="badge ${bad ? "badge-err" : "badge-ok"}">${escapeHtml(r.audit_status)}</span>
               </div>
-              <div class="mono">Coords: (${r.lat}, ${r.lon}) | Block #${r.block_height}</div>
-              <div class="mono">Recomputed: ${escapeHtml(r.recomputed_hash.slice(0, 24))}...</div>
+              <div class="mono">Coords: (${r.lat ?? "-"}, ${r.lon ?? "-"}) | ${blockLabel(r.block_height)}</div>
+              <div class="mono">${r.audit_status === "MISSING_RECORD" ? "Committed" : "Recomputed"}: ${escapeHtml((r.recomputed_hash || "").slice(0, 24))}...</div>
               ${bad ? `
                 <div class="alert-text">⚠ ${escapeHtml(r.alert_reason)}</div>
                 <div style="margin-top:6px;">
@@ -742,6 +758,7 @@
               ` : `
                 <div style="margin-top:5px;">
                   <button class="btn-red btn-xs" onclick="triggerDbaTamper('${escapeHtml(r.uid)}')">針對此筆模擬 DBA 竄改</button>
+                  <button class="btn-red btn-xs" onclick="triggerDbaDelete('${escapeHtml(r.uid)}')">模擬 DBA 刪除</button>
                 </div>
               `}
             </div>
