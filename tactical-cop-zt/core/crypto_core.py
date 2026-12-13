@@ -71,6 +71,36 @@ def compute_cot_hash(payload: dict[str, Any]) -> str:
     return hashlib.sha256(canonicalize_payload(payload)).hexdigest()
 
 
+UID_BINDING_PREFIX = b"\x02"
+
+
+def compute_bound_leaf_digest(uid: str, payload_hash: str) -> str:
+    """
+    UID-Bound 葉節點摘要（merkle_scheme = "UID_BOUND_V1"）：
+
+        D_i = SHA256(0x02 || len(Encode) (4 bytes, big-endian) || Encode(uid_i, H_i))
+
+    其中 Encode 為鍵值排序、無空白的 UTF-8 JSON：{"payload_hash": H_i, "uid": uid_i}。
+    D_i 再交由 MerkleTree 以 0x00 前綴計算葉節點雜湊，使 Merkle Root 同時承諾
+    「情資識別碼」與「情資內容摘要」的配對關係；交換、替換 uid 均會改變 Root。
+
+    注意：此摘要僅用於帳本承諾，不取代 Signed_CoT 的 payload_hash 與 ECDSA 簽章。
+    """
+    if not isinstance(uid, str) or not uid:
+        raise ValueError("uid 必須為非空字串。")
+    if len(bytes.fromhex(payload_hash)) != 32:
+        raise ValueError("payload_hash 必須為 32-byte SHA-256 十六進位字串。")
+    binding = json.dumps(
+        {"uid": uid, "payload_hash": payload_hash.lower()},
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    ).encode("utf-8")
+    return hashlib.sha256(
+        UID_BINDING_PREFIX + len(binding).to_bytes(4, "big") + binding
+    ).hexdigest()
+
+
 # ==============================================================================
 # 2. 自主身分（AID）與 ECDSA P-256 硬體安全模組模擬
 # ==============================================================================
